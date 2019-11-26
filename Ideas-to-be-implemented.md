@@ -19,5 +19,6 @@ BaseTemplates.
  - Create 20km+ base template and associated builders
 
 Functions.
-Detect island maps, mex locations that are only reachable by transports.
+
+- Detect island maps, mex locations that are only reachable by transports.
 
