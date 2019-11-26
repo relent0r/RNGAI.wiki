@@ -1,1 +1,16 @@
-Welcome to the RNGAI wiki!
+Platoon.
+
+- Complete engineer reclaim logic
+- Add more scout patrol locations
+- Add mercy snipe plan
+- Add TML snipe plan
+- Get engineers to check for other units while moving towards build location, reclaim if possible.
+
+Builders.
+
+- Add T3 Air
+- Add support factories
+- Add late game stuff
+
+
+
