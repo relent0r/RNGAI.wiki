@@ -15,6 +15,7 @@ Builders.
 - Add T3 Air
 - Add support factories
 - Add late game stuff
+- Builder for bombers to hit radars
 
 BaseTemplates.
 
