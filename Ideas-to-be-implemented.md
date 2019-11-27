@@ -8,6 +8,7 @@ Platoon.
 - Get engineers to check for other units while moving towards build location, reclaim if possible.
 - Improve general land plans. Check threats while moving towards destination and pull back if PD's detected. Squad support for artillery to deal with PDs?
 - Improve Air plans.
+- Support amphib squads maybe? or a separate plan completely.
 
 Builders.
 
