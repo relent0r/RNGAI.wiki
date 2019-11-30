@@ -16,10 +16,12 @@ Builders.
 - Add support factories
 - Add late game stuff
 - Builder for bombers to hit radars
+*DONE - Differentiate between start locations and large expansion markers
 
 BaseTemplates.
 
- - Create 20km+ base template and associated builders
+- Create 20km+ base template and associated builders
+- Defence marker expansions
 
 Functions.
 
