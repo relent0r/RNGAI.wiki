@@ -1,6 +1,6 @@
 Pull apart to figure how we switch enemies
 
-function GetRandomEnemyPos(aiBrain)
+`function GetRandomEnemyPos(aiBrain)
     for k, v in ArmyBrains do
         if IsEnemy(aiBrain:GetArmyIndex(), v:GetArmyIndex()) and not v:IsDefeated() then
             if v:GetArmyStartPos() then
@@ -10,4 +10,4 @@ function GetRandomEnemyPos(aiBrain)
         end
     end
     return false
-end
+end`
