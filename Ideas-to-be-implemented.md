@@ -6,7 +6,7 @@ Platoon.
 - Add mercy snipe plan
 - Add TML snipe plan
 - Improve mass raid plan. Add mass marker locations if no threat derived.
-- Add support for detecting if mass extractors are under water
+- Add support for detecting if mass extractors are under water - done
 - Get engineers to check for other units while moving towards build location, reclaim if possible.
 - Improve general land plans. Check threats while moving towards destination and pull back if PD's detected. Squad support for artillery to deal with PDs?
 - Improve Air plans.
