@@ -2,8 +2,10 @@ Platoon.
 
 - Complete engineer reclaim logic
 - Add more scout patrol locations
+- Add mass markers as a scout destination to improve mass raid intel.
 - Add mercy snipe plan
 - Add TML snipe plan
+- Improve mass raid plan. Add mass marker locations if no threat derived.
 - Add support for detecting if mass extractors are under water
 - Get engineers to check for other units while moving towards build location, reclaim if possible.
 - Improve general land plans. Check threats while moving towards destination and pull back if PD's detected. Squad support for artillery to deal with PDs?
@@ -12,8 +14,8 @@ Platoon.
 
 Builders.
 
-- Add T3 Air
-- Add support factories
+- Add T3 Air - done
+- Add support factories - T2 done. Not T3.
 - Add late game stuff
 - Builder for bombers to hit radars
 *DONE - Differentiate between start locations and large expansion markers
