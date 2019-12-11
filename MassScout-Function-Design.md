@@ -43,5 +43,5 @@ local massLocations = RUtils.AIGetMassMarkerLocations(aiBrain, true)
 
 Get mass markers with nil economy threat and add to scout locations.(what about antiair threat?)
 
-Callback for mass raiders if threat detected while scouting? maybe the future. * This won't work because this runs right at the start of the game. It doesn't run again from what I've seen.
+Callback for mass raiders if threat detected while scouting? maybe the future. * This won't work because this runs right at the start of the game. It doesn't run again from what I've seen. Actually this can work. Because the Scout platoon itself can perform this callback when it finds threats.
 
