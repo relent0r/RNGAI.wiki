@@ -11,6 +11,7 @@ Platoon.
 - Improve general land plans. Check threats while moving towards destination and pull back if PD's detected. Squad support for artillery to deal with PDs?
 - Improve Air plans.
 - Support amphib squads maybe? or a separate plan completely.
+- Add merge limit to attackforceai to avoid the platoons getting excessively big.
 
 Builders.
 
