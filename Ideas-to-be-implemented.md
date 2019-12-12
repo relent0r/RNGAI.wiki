@@ -29,4 +29,5 @@ BaseTemplates.
 Functions.
 
 - Detect island maps, mex locations that are only reachable by transports.
+- Increase minimum limits on engineer builders to stop it generating paths to positions within 25 units (or maybe 30 depending on testing.)
 
