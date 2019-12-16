@@ -2,11 +2,11 @@
 
 - Complete engineer reclaim logic
 - Add more scout patrol locations
-- Add mass markers as a scout destination to improve mass raid intel.
-- Add mercy snipe plan
+- ~~Add mass markers as a scout destination to improve mass raid intel.~~ *DONE
+- ~~Add mercy snipe plan~~ *DONE
 - Add TML snipe plan
-- Improve mass raid plan. Add mass marker locations if no threat derived.
-- Add support for detecting if mass extractors are under water - done
+- ~~Improve mass raid plan. Add mass marker locations if no threat derived.~~*DONE
+- ~~Add detection of underwater mass markers~~ *DONE
 - Get engineers to check for other units while moving towards build location, reclaim if possible.
 - Improve general land plans. Check threats while moving towards destination and pull back if PD's detected. Squad support for artillery to deal with PDs?
 - Improve Air plans.
@@ -15,11 +15,11 @@
 
 # Builders
 
-- Add T3 Air - done
-- Add support factories - T2 done. Not T3.
+- ~~Add T3 Air~~ *DONE
+- ~~Add support factories - *DONE~~
 - Add late game stuff
-- Builder for bombers to hit radars
-- Differentiate between start locations and large expansion markers *DONE
+- ~~Builder for bombers to hit radars~~ *DONE
+- ~~Differentiate between start locations and large expansion markers~~ *DONE
 - Add a mass extractor loop builder to try and make extractor building more efficient.
 
 # BaseTemplates
