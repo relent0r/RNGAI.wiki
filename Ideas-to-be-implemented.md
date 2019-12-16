@@ -1,4 +1,4 @@
-Platoon.
+# Platoon
 
 - Complete engineer reclaim logic
 - Add more scout patrol locations
@@ -13,7 +13,7 @@ Platoon.
 - Support amphib squads maybe? or a separate plan completely.
 - Add merge limit to attackforceai to avoid the platoons getting excessively big.
 
-Builders.
+# Builders
 
 - Add T3 Air - done
 - Add support factories - T2 done. Not T3.
@@ -22,12 +22,12 @@ Builders.
 - Differentiate between start locations and large expansion markers *DONE
 - Add a mass extractor loop builder to try and make extractor building more efficient.
 
-BaseTemplates.
+# BaseTemplates
 
 - Create 20km+ base template and associated builders
 - Defence marker expansions...I could get the AI to place defence markers where enemies consistently walk through? Would then allow places for PD's to be built.
 
-Functions.
+# Functions
 
 - Detect island maps, mex locations that are only reachable by transports.
 - Increase minimum limits on engineer builders to stop it generating paths to positions within 25 units (or maybe 30 depending on testing.)
