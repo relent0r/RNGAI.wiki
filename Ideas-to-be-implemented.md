@@ -19,7 +19,7 @@ Builders.
 - Add support factories - T2 done. Not T3.
 - Add late game stuff
 - Builder for bombers to hit radars
-*DONE - Differentiate between start locations and large expansion markers
+- Differentiate between start locations and large expansion markers *DONE
 - Add a mass extractor loop builder to try and make extractor building more efficient.
 
 BaseTemplates.
