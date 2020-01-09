@@ -3,7 +3,7 @@
 
 - ~~Stop ACU from walking to target positions.~~ *DONE
 - ~~Get ACU to try and maintain range on units.~~ *DONE
-- ~~Get ACU to change unit range if gun upgrade is present *DONE
+- ~~Get ACU to change unit range if gun upgrade is present ~~ *DONE
 - Create ACU support platoons when the ACU is a certain radius from the base
 
 # Platoon
