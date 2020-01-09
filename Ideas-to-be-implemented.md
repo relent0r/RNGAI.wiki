@@ -13,7 +13,6 @@
 
 - Complete engineer reclaim logic
 - Add more scout patrol locations
-- ~~Add mass markers as scout locations low pri.~~ *DONE
 - ~~Add mass markers as a scout destination to improve mass raid intel.~~ *DONE
 - ~~Add mercy snipe plan~~ *DONE
 - Add TML snipe plan
