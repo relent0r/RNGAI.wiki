@@ -4,6 +4,7 @@
 - ~~Stop ACU from walking to target positions.~~ *DONE
 - ~~Get ACU to try and maintain range on units.~~ *DONE
 - ~~Get ACU to change unit range if gun upgrade is present.~~ *DONE
+- Improve ACU return to base functionality. ACU should not walk in a straight line back.
 - Create ACU support platoons when the ACU is a certain radius from the base
 - Add support for more ACU modes. e.g tactical, defense, aggressive.
 - Get ACU to move to tactical locations instead of looking for units to kill if tactical mode is set
