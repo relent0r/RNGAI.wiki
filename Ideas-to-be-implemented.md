@@ -1,7 +1,16 @@
+
+# ACU
+
+- ~~Stop ACU from walking to target positions. *DONE
+- ~~Get ACU to try and maintain range on units. *DONE
+- ~~Get ACU to change unit range if gun upgrade is present *DONE
+- Create ACU support platoons when the ACU is a certain radius from the base
+
 # Platoon
 
 - Complete engineer reclaim logic
 - Add more scout patrol locations
+- ~~Add mass markers as scout locations low pri. *DONE
 - ~~Add mass markers as a scout destination to improve mass raid intel.~~ *DONE
 - ~~Add mercy snipe plan~~ *DONE
 - Add TML snipe plan
@@ -11,7 +20,8 @@
 - Improve general land plans. Check threats while moving towards destination and pull back if PD's detected. Squad support for artillery to deal with PDs?
 - Improve Air plans.
 - Support amphib squads maybe? or a separate plan completely.
-- Add merge limit to attackforceai to avoid the platoons getting excessively big.
+- ~~Add merge limit to attackforceai to avoid the platoons getting excessively big. *DONE
+- Create platoons for mass extractors
 
 # Builders
 
@@ -20,7 +30,7 @@
 - Add late game stuff
 - ~~Builder for bombers to hit radars~~ *DONE
 - ~~Differentiate between start locations and large expansion markers~~ *DONE
-- Add a mass extractor loop builder to try and make extractor building more efficient.
+- ~~Add a mass extractor loop builder to try and make extractor building more efficient. *DONE
 
 # BaseTemplates
 
@@ -31,4 +41,4 @@
 
 - Detect island maps, mex locations that are only reachable by transports.
 - Increase minimum limits on engineer builders to stop it generating paths to positions within 25 units (or maybe 30 depending on testing.)
-
+- Extractor upgrade functions to support extractor platoons
