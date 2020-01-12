@@ -22,7 +22,7 @@
 - Improve general land plans. Check threats while moving towards destination and pull back if PD's detected. Squad support for artillery to deal with PDs?
 - Improve Air plans.
 - Support amphib squads maybe? or a separate plan completely.
-- ~~Add merge limit to attackforceai to avoid the platoons getting excessively big. *DONE
+- ~~Add merge limit to attackforceai to avoid the platoons getting excessively big.~~ *DONE
 - Create platoons for mass extractors
 
 # Builders
@@ -32,7 +32,7 @@
 - Add late game stuff
 - ~~Builder for bombers to hit radars~~ *DONE
 - ~~Differentiate between start locations and large expansion markers~~ *DONE
-- ~~Add a mass extractor loop builder to try and make extractor building more efficient. *DONE
+- ~~Add a mass extractor loop builder to try and make extractor building more efficient.~~ *DONE
 
 # BaseTemplates
 
@@ -43,4 +43,4 @@
 
 - Detect island maps, mex locations that are only reachable by transports.
 - Increase minimum limits on engineer builders to stop it generating paths to positions within 25 units (or maybe 30 depending on testing.)
-- Extractor upgrade functions to support extractor platoons
+- ~~Extractor upgrade functions to support extractor platoons~~ *DONE
