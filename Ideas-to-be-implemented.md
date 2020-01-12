@@ -23,7 +23,8 @@
 - Improve Air plans.
 - Support amphib squads maybe? or a separate plan completely.
 - ~~Add merge limit to attackforceai to avoid the platoons getting excessively big.~~ *DONE
-- Create platoons for mass extractors
+- ~~Create platoons for mass extractors~~ *DONE
+- ~~Add distresscall for mass extractors~~ *DONE
 
 # Builders
 
