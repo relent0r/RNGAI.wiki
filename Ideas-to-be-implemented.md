@@ -48,4 +48,6 @@
 
 # Brain Management
 
-- Track enemy economy, structures, we could get scouts to do this? Uveso performances this check for this upgrade builders but it looks like it relies on having Omni available.If so scouts could perform this check though they are already performing ACU detection so this will increase cpu resources consumed.
+- Track enemy economy, structures, we could get scouts to do this? Uveso performs this check for this upgrade builders but it looks like it relies on having Omni available.If so scouts could perform this check though they are already performing ACU detection so this will increase cpu resources consumed.
+- Find tactical locations..what are these? We want to use these for the ACU and unit movement. e.g taking out positions where the enemy may be setting up a forward position.
+- Add one time scout locations, we could leverage the callforhelp ai to decide on these? Generally the ability to act on something thats spotted but still unknown. Chp did this with a transport drop, the AI didn't see it and even after enemy units were spotted did nothing about it. If we triggered a hipri scout then it could have known there were factory structures coming up.
