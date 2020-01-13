@@ -45,3 +45,7 @@
 - Detect island maps, mex locations that are only reachable by transports.
 - ~~Increase minimum limits on engineer builders to stop it generating paths to positions within 25 units (or maybe 30 depending on testing.)~~ *DONE
 - ~~Extractor upgrade functions to support extractor platoons~~ *DONE
+
+# Brain Management
+
+- Track enemy economy, structures, we could get scouts to do this? Uveso performances this check for this upgrade builders but it looks like it relies on having Omni available.If so scouts could perform this check though they are already performing ACU detection so this will increase cpu resources consumed.
