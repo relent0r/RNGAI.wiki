@@ -28,7 +28,7 @@ end
 function CDROverChargeRNG(aiBrain, cdr)
     Set our initial weapons range
     
-    If we have a weapon upgrade to modify that range to be larger
+    If we have a weapon upgrade modify that range to be larger
 
     Modify the distress range of the ACU (ACU disress isn't currently in use for RNG)
 
