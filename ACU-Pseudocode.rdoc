@@ -8,6 +8,8 @@ Its worth noting that the CommanderThreadRNG is just looping through the other f
 
 Then it runs the CDRReturnHomeRNG which runs until its back at base. This is the reason why by default the ACU will attack a unit then walk back to base without stopping even if more units come along. I've made some changes to try alleviate that.
 
+I haven't troubleshooted it yet but I believe this type of loop is introducing a problem where the ACU will start building something, see something briefly on radar then start building something else then see it again on radar, and so on until you have 3 or 4 structures that have been started and are left in a state of partial build. The only way they get finished is if there is an engineer with a builder to complete unfinished buildings. Which I have at a high priority for pgens and factories. But still it requires engineers to be available.
+
 function CommanderBehaviorRNG(platoon)
     if commander isn't dead then start the CommanderThreadRNG function
 end
