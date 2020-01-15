@@ -55,8 +55,8 @@ function CDROverChargeRNG(aiBrain, cdr)
             If we can then go overcharge the target that we had at the weapon range we defined earlier.
             If we can't overcharge then walk to the target at the weapon range we defined earlier, then walk to a random 
             position then is a vector of 5 difference from that original weapon range location               
-            Keep doing this until the target is dead.
-            There is a another piece of logic telling the ACU to love to a distress location. Which isn't currently used.
+
+            There is a another piece of logic telling the ACU to move to a distress location. Which isn't currently used.
             If the ACU is overcharging something it will stand there and keep overcharging until either the unit is dead 
             or energy is too low.
           
