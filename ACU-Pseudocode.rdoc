@@ -1,8 +1,8 @@
-There are 4 functions here. The first 'CommanderBehaviorRNG' is which runs the ACU when it spawns. This is inturn forks the 'CommanderThreadRNG' function, this effectively cycles through the two combat based functions before doing build stuff. So its switching states between a combat unit and an engineer.
+There are 4 functions here. The first 'CommanderBehaviorRNG' is which runs the ACU when it spawns. This in turn forks the 'CommanderThreadRNG' function, this function effectively cycles through the two combat based functions before doing build stuff. So its switching states between a combat unit and an engineer.
 CDROverChargeRNG does the combat stuff.
 CDRReturnHomeRNG does the return to base stuff.
 
-Its worth noting that the CommanderThreadRNG is just looping through the other functions. This is happening a few times a second. Only when a unit is found within range does the CDROverChargeRNG run longer, and even then only until the unit is dead or no longer visible. Then it runs the CDRReturnHomeRNG. This is the reason why by default the ACU will attack a unit then walk back to base without stopping even if more units come along. I've made some changes to try alleviate that.
+Its worth noting that the CommanderThreadRNG is just looping through the other functions. This is happening a few times a second. Only when a unit is found within range does the CDROverChargeRNG run longer, and even then only until the unit is dead or no longer visible. Then it runs the CDRReturnHomeRNG which runs until its back at base. This is the reason why by default the ACU will attack a unit then walk back to base without stopping even if more units come along. I've made some changes to try alleviate that.
 
 function CommanderBehaviorRNG(platoon)
     if commander isn't dead then start the CommanderThreadRNG function
