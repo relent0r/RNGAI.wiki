@@ -29,7 +29,7 @@
 # Builders
 
 - ~~Add T3 Air~~ *DONE
-- ~~Add support factories ~~ *DONE
+- ~~Add support factories~~ *DONE
 - Add late game stuff
 - ~~Builder for bombers to hit radars~~ *DONE
 - ~~Differentiate between start locations and large expansion markers~~ *DONE
