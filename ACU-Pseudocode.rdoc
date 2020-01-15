@@ -1,144 +1,35 @@
+There are 4 functions here. The first 'CommanderBehaviorRNG' is what gets runs the ACU when it spawns. This is inturn forks the 'CommanderThreadRNG' function, this effectively cycles through the two combat based functions before doing build stuff. So its switching states between a combat unit and an engineer.
+CDROverChargeRNG does the combat stuff.
+CDRReturnHomeRNG does the return to base stuff.
+
+Its worth noting that the CommanderThreadRNG is just looping through the other functions. This is happening a few times a second. Only when a unit is found within range does the CDROverChargeRNG run longer, and even then only until the unit is dead or no longer visible. Then it runs the CDRReturnHomeRNG. This is the reason why by default the ACU will attack a unit then walk back to base without stopping even if more units come along. I've made some changes to try alleviate that.
+
 function CommanderBehaviorRNG(platoon)
-    for _, v in platoon:GetPlatoonUnits() do
-        if not v.Dead and not v.CommanderThread then
-            v.CommanderThread = v:ForkThread(CommanderThreadRNG, platoon)
-        end
-    end
+    if commander isn't dead then start the CommanderThreadRNG function
 end
 
 function CommanderThreadRNG(cdr, platoon)
-    LOG('Starting CommanderThreadRNG')
-    local aiBrain = cdr:GetAIBrain()
-    aiBrain:BuildScoutLocationsRNG()
-    -- Added to ensure we know the start locations (thanks to Sorian).
-    SetCDRHome(cdr, platoon)
-
-    while not cdr.Dead do
-        -- Overcharge
-        if not cdr.Dead then CDROverChargeRNG(aiBrain, cdr) end
-        WaitTicks(1)
-
-        -- Go back to base
-        if not cdr.Dead then CDRReturnHomeRNG(aiBrain, cdr) end
-        WaitTicks(1)
-
-        -- Call platoon resume building deal...
-        if not cdr.Dead and cdr:IsIdleState() and not cdr.GoingHome and not cdr:IsUnitState("Moving")
-        and not cdr:IsUnitState("Building") and not cdr:IsUnitState("Guarding")
-        and not cdr:IsUnitState("Attacking") and not cdr:IsUnitState("Repairing")
-        and not cdr:IsUnitState("Upgrading") and not cdr:IsUnitState("Enhancing") then
-            -- if we have nothing to build...
-            if not cdr.EngineerBuildQueue or table.getn(cdr.EngineerBuildQueue) == 0 then
-                -- check if the we have still a platton assigned to the CDR
-                if cdr.PlatoonHandle then
-                    local platoonUnits = cdr.PlatoonHandle:GetPlatoonUnits() or 1
-                    -- only disband the platton if we have 1 unit, plan and buildername. (NEVER disband the armypool platoon!!!)
-                    if table.getn(platoonUnits) == 1 and cdr.PlatoonHandle.PlanName and cdr.PlatoonHandle.BuilderName then
-                        --SPEW('ACU PlatoonHandle found. Plan: '..cdr.PlatoonHandle.PlanName..' - Builder '..cdr.PlatoonHandle.BuilderName..'. Disbanding CDR platoon!')
-                        cdr.PlatoonHandle:PlatoonDisband()
-                    end
-                end
-                -- get the global armypool platoon
-                local pool = aiBrain:GetPlatoonUniquelyNamed('ArmyPool')
-                -- assing the CDR to the armypool
-                AssignUnitsToPlatoon(aiBrain, pool, {cdr}, 'Unassigned', 'None')
-            -- if we have a BuildQueue then continue building
-            elseif cdr.EngineerBuildQueue and table.getn(cdr.EngineerBuildQueue) ~= 0 then
-                if not cdr.NotBuildingThread then
-                    cdr.NotBuildingThread = cdr:ForkThread(platoon.WatchForNotBuilding)
-                end
-            end
-        end
-        WaitTicks(1)
-    end
+    
+    While the commander isn't dead cycle through the following things
+       CDROverChargeRNG
+       CDRReturnHomeRNG
+       
+       if the commmander isn't busy doing stuff like moving, upgrading, building etc then look for something to build.
 end
 
 function CDROverChargeRNG(aiBrain, cdr)
-    local weapBPs = cdr:GetBlueprint().Weapon
-    local overCharge = {}
-    local weapon = {}
-    local factionIndex = aiBrain:GetFactionIndex()
+    Set our initial weapons range
     
-    for k, v in weapBPs do
-        if v.Label == 'RightDisruptor' or v.Label == 'RightZephyr' or v.Label == 'RightRipper' or v.Label == 'ChronotronCannon' then
-            weapon = v
-            weapon.Range = v.MaxRadius - 2
-            --LOG('ACU Weapon Range is :'..weaponRange)
-            continue
-        end
-        if v.Label == 'OverCharge' then
-            overCharge = v
-            break
-        end
+    If we have a weapon upgrade to modify that range to be larger
 
-    end
-    -- 1: UEF, 2: Aeon, 3: Cybran, 4: Seraphim, 5: Nomads
-    if factionIndex == 1 then
-        if cdr:HasEnhancement('HeavyAntiMatterCannon') then
-            weapon.Range = 30 - 2
-        end
-    elseif factionIndex == 2 then
-        if cdr:HasEnhancement('CrysalisBeam') then
-            weapon.Range = 35 - 2
-        end
-    elseif factionIndex == 3 then
-        if cdr:HasEnhancement('CoolingUpgrade') then
-            weapon.Range = 30 - 2
-        end
-    elseif factionIndex == 4 then
-        if cdr:HasEnhancement('RateOfFire') then
-            weapon.Range = 30 - 2
-        end
-    end
+    Modify the distress range of the ACU (ACU disress isn't currently in use for RNG)
 
-    cdr.UnitBeingBuiltBehavior = false
-
-    -- Added for ACUs starting near each other
-    if GetGameTimeSeconds() < 60 then
-        return
-    end
-
-    -- Increase distress on non-water maps
-    local distressRange = 60
-    if cdr:GetHealthPercent() > 0.8 and aiBrain:GetMapWaterRatio() < 0.4 then
-        distressRange = 100
-    end
-
-    -- Increase attack range for a few mins on small maps
-    local maxRadius = weapon.MaxRadius + 20
-    local mapSizeX, mapSizeZ = GetMapSize()
-    if cdr:GetHealthPercent() > 0.8
-        and GetGameTimeSeconds() > 243
-        and mapSizeX <= 512 and mapSizeZ <= 512
-        then
-        maxRadius = 240 - GetGameTimeSeconds()/60*6 -- reduce the radius by 6 map units per minute. After 30 minutes it's (240-180) = 60
-        if maxRadius < 60 then 
-            maxRadius = 60 -- IF maxTimeRadius < 60 THEN maxTimeRadius = 60
-        end
-    end
+    Set the ACU's target search range based on how much time has passed, the longer the game goes the more this shrinks 
+    down until its gets to a little further than the main base size.
     
-    -- Take away engineers too
-    local cdrPos = cdr.CDRHome
-    local numUnits = aiBrain:GetNumUnitsAroundPoint(categories.LAND - categories.SCOUT, cdrPos, (maxRadius), 'Enemy')
-    local distressLoc = aiBrain:BaseMonitorDistressLocation(cdrPos)
-    local overCharging = false
+    if the ACU is upgrading or if he's too far away from base then exit this function
 
-    -- Don't move if upgrading
-    if cdr:IsUnitState("Upgrading") or cdr:IsUnitState("Enhancing") then
-        return
-    end
-
-    if Utilities.XZDistanceTwoVectors(cdrPos, cdr:GetPosition()) > maxRadius then
-        return
-    end
-
-    if numUnits > 0 or (not cdr.DistressCall and distressLoc and Utilities.XZDistanceTwoVectors(distressLoc, cdrPos) < distressRange) then
-        if cdr.UnitBeingBuilt then
-            cdr.UnitBeingBuiltBehavior = cdr.UnitBeingBuilt
-        end
-        local plat = aiBrain:MakePlatoon('', '')
-        aiBrain:AssignUnitsToPlatoon(plat, {cdr}, 'support', 'None')
-        plat:Stop()
+    Set the following weapon priorities(note an enemy ACU would be targeted last)
         local priList = {
             categories.EXPERIMENTAL,
             categories.TECH3 * categories.INDIRECTFIRE,
@@ -150,155 +41,42 @@ function CDROverChargeRNG(aiBrain, cdr)
             categories.ALLUNITS
         }
 
-        local target
-        local continueFighting = true
-        local counter = 0
-        local cdrThreat = cdr:GetBlueprint().Defense.SurfaceThreatLevel or 75
-        local enemyThreat
-        repeat
-            overCharging = false
-            if counter >= 5 or not target or target.Dead or Utilities.XZDistanceTwoVectors(cdrPos, target:GetPosition()) > maxRadius then
-                counter = 0
-                searchRadius = 30
-                repeat
-                    searchRadius = searchRadius + 30
-                    for k, v in priList do
-                        target = plat:FindClosestUnit('Support', 'Enemy', true, v)
-                        if target and Utilities.XZDistanceTwoVectors(cdrPos, target:GetPosition()) <= searchRadius then
-                            local cdrLayer = cdr:GetCurrentLayer()
-                            local targetLayer = target:GetCurrentLayer()
-                            if not (cdrLayer == 'Land' and (targetLayer == 'Air' or targetLayer == 'Sub' or targetLayer == 'Seabed')) and
-                               not (cdrLayer == 'Seabed' and (targetLayer == 'Air' or targetLayer == 'Water')) then
-                                break
-                            end
-                        end
-                        target = false
-                    end
-                until target or searchRadius >= maxRadius
+        
+        repeat the following until a continuefighting flag is set to false or the ACU is dead.
+            Look for a target that isn't a plane or a boat and make sure its within our search radius
 
-                if target then
-                    local targetPos = target:GetPosition()
-                    local cdrPos = cdr:GetPosition()
-                    local targetDistance = VDist2(cdrPos[1], cdrPos[3], targetPos[1], targetPos[3])
+            If we find a target then see what sort of threat is has (the ACU has 1000 threat by default) compared to the 
+            ACU and if its too high then just exit the repeat. Unless its in our base, then just start shooting it.
                     
 
-                    -- If inside base dont check threat, just shoot!
-                    if Utilities.XZDistanceTwoVectors(cdr.CDRHome, cdr:GetPosition()) > 45 then
-                        enemyThreat = aiBrain:GetThreatAtPosition(targetPos, 1, true, 'AntiSurface')
-                        enemyCdrThreat = aiBrain:GetThreatAtPosition(targetPos, 1, true, 'Commander')
-                        friendlyThreat = aiBrain:GetThreatAtPosition(targetPos, 1, true, 'AntiSurface', aiBrain:GetArmyIndex())
-                        if enemyThreat - enemyCdrThreat >= friendlyThreat + (cdrThreat / 1.5) then
-                            break
-                        end
-                    end
-
-                    if aiBrain:GetEconomyStored('ENERGY') >= overCharge.EnergyRequired and target and not target.Dead then
-                        --LOG('Stored Energy is :'..aiBrain:GetEconomyStored('ENERGY')..' OverCharge enerygy required is :'..overCharge.EnergyRequired)
-                        overCharging = true
-                        IssueClearCommands({cdr})
-                        --LOG('Target Distance is '..targetDistance..' Weapong Range is '..weapon.Range)
-                        local movePos = RUtils.lerpy(cdrPos, targetPos, {targetDistance, targetDistance - weapon.Range})
-                        cdr.PlatoonHandle:MoveToLocation(movePos, false)
-                        if target and not target.Dead and not target:BeenDestroyed() then
-                            IssueOverCharge({cdr}, target)
-                        end
-                    elseif target and not target.Dead and not target:BeenDestroyed() then -- Commander attacks even if not enough energy for overcharge
-                        IssueClearCommands({cdr})
-                        local movePos = RUtils.lerpy(cdrPos, targetPos, {targetDistance, targetDistance - weapon.Range})
-                        local cdrNewPos = {}
-                        --LOG('Move Position is'..repr(movePos))
-                        --LOG('Moving to movePos to attack')
-                        cdr.PlatoonHandle:MoveToLocation(movePos, false)
-                        cdrNewPos[1] = movePos[1] + Random(-5, 5)
-                        cdrNewPos[2] = movePos[2]
-                        cdrNewPos[3] = movePos[3] + Random(-5, 5)
-                        cdr.PlatoonHandle:MoveToLocation(cdrNewPos, false)
-                    end
-                elseif distressLoc then
-                    enemyThreat = aiBrain:GetThreatAtPosition(distressLoc, 1, true, 'AntiSurface')
-                    enemyCdrThreat = aiBrain:GetThreatAtPosition(distressLoc, 1, true, 'Commander')
-                    friendlyThreat = aiBrain:GetThreatAtPosition(distressLoc, 1, true, 'AntiSurface', aiBrain:GetArmyIndex())
-                    if enemyThreat - enemyCdrThreat >= friendlyThreat + (cdrThreat / 3) then
-                        break
-                    end
-                    if distressLoc and (Utilities.XZDistanceTwoVectors(distressLoc, cdrPos) < distressRange) then
-                        IssueClearCommands({cdr})
-                        LOG('Moving to distress location')
-                        cdr.PlatoonHandle:MoveToLocation(distressLoc, false)
-                        cdr.PlatoonHandle:MoveToLocation(cdr.CDRHome, false)
-                    end
-                end
-            end
-
-            if overCharging then
-                while target and not target.Dead and not cdr.Dead and counter <= 5 do
-                    WaitTicks(5)
-                    counter = counter + 0.5
-                end
-            else
-                WaitTicks(50)
-                counter = counter + 5
-            end
-
-            distressLoc = aiBrain:BaseMonitorDistressLocation(cdrPos)
-            if cdr.Dead then
-                return
-            end
-
-            if aiBrain:GetNumUnitsAroundPoint(categories.LAND - categories.SCOUT, cdrPos, maxRadius, 'Enemy') <= 0
-                and (not distressLoc or Utilities.XZDistanceTwoVectors(distressLoc, cdrPos) > distressRange) then
-                continueFighting = false
-            end
-            -- If com is down to yellow then dont keep fighting
-            if (cdr:GetHealthPercent() < 0.75) and Utilities.XZDistanceTwoVectors(cdr.CDRHome, cdr:GetPosition()) > 30 then
-                continueFighting = false
-            end
-        until not continueFighting or not aiBrain:PlatoonExists(plat)
-
-        IssueClearCommands({cdr})
-
-        -- Finish the unit
-        if cdr.UnitBeingBuiltBehavior and not cdr.UnitBeingBuiltBehavior:BeenDestroyed() and cdr.UnitBeingBuiltBehavior:GetFractionComplete() < 1 then
-            IssueRepair({cdr}, cdr.UnitBeingBuiltBehavior)
-        end
-        cdr.UnitBeingBuiltBehavior = false
-    end
+            Check how much energy storage we have and if we can overcharge stuff.
+            If we can then go overcharge the target that we had at the weapon range we defined earlier.
+            If we can't overcharge then walk to the target at the weapon range we defined earlier, then walk to a random 
+            position then is a vector of 5 difference from that original weapon range location               
+            Keep doing this until the target is dead.
+            There is a another piece of logic telling the ACU to love to a distress location. Which isn't currently used.
+            If the ACU is overcharging something it will stand there and keep overcharging until either the unit is dead 
+            or energy is too low.
+          
+            If there are no more visible units to fight or our health is to low then we set our continuefighting flag to 
+            false which in turn stops this repeat loop.
+            
+            Go and repair whatever we were building before. Note that if we are interrupted again because were were 
+            repairing something we no longer no what we were building to start with, so we end up with a partially 
+            finished structure that is forgotten about.
 end
 
 function CDRReturnHomeRNG(aiBrain, cdr)
-    -- This is a reference... so it will autoupdate
-    local cdrPos = cdr:GetPosition()
-    local distSqAway = 1600
-    local loc = cdr.CDRHome
-    local newLoc = {}
-    if not cdr.Dead and VDist2Sq(cdrPos[1], cdrPos[3], loc[1], loc[3]) > distSqAway then
-        local plat = aiBrain:MakePlatoon('', '')
-        
-        aiBrain:AssignUnitsToPlatoon(plat, {cdr}, 'support', 'None')
-        repeat
-            CDRRevertPriorityChange(aiBrain, cdr)
-            if not aiBrain:PlatoonExists(plat) then
-                return
-            end
-            IssueStop({cdr})
-            cdr.PlatoonHandle:MoveToLocation(loc, false)
-            cdr.GoingHome = true
-            WaitTicks(40)
-            newLoc[1] = loc[1] + Random(-20, 20)
-            newLoc[2] = loc[2]
-            newLoc[3] = loc[3] + Random(-20, 20)
-            IssueClearCommands({cdr})
-            cdr.PlatoonHandle:MoveToLocation(newLoc, false)
-            WaitTicks(40)
-            if (cdr:GetHealthPercent() > 0.75) then
-                if (aiBrain:GetNumUnitsAroundPoint(categories.MOBILE * categories.LAND, cdr:GetPosition(), 20, 'ENEMY') > 0 ) then
-                    cdr.GoingHome = false
-                    return CDROverChargeRNG(aiBrain, cdr)
-                end
-            end
-        until cdr.Dead or VDist2Sq(cdrPos[1], cdrPos[3], loc[1], loc[3]) <= distSqAway
-
-        cdr.GoingHome = false
-        IssueClearCommands({cdr})
-    end
+    if we are futher away from the base then a certain amount repeat the following.
+    Stop doing whatever we were doing and return to the base position.
+    wait 4 seconds.
+    Now move to a random location that is vector difference of 20 from the base position. I added this to try and stop the 
+    ACU from walking in a straight line, obviously the further from base he is the less of an impact this makes. But it 
+    was enough to stop T1 arty from killing the ACU while we returned to base as often. 
+    Wait another 4 seconds.
+    I added a piece of logic here that will check if there are any enemies within a 20 unit distance from the ACU and if 
+    there are, and the ACU is above 75% health then he will run the CDROverChargeRNG function again. This stops the ACU 
+    from ignoring close enemies on his return to base if he's still in good fighting form.
+           
+    This happens until he's about 40 units from the base position.
 end
