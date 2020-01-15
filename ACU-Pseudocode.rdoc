@@ -73,7 +73,7 @@ function CDROverChargeRNG(aiBrain, cdr)
 end
 
 function CDRReturnHomeRNG(aiBrain, cdr)
-    if we are futher away from the base then a certain amount repeat the following.
+    if we are futher away from the base than a certain amount repeat the following.
     Stop doing whatever we were doing and return to the base position.
     wait 4 seconds.
     Now move to a random location that is vector difference of 20 from the base position. I added this to try and stop the 
