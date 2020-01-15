@@ -14,7 +14,9 @@ function CommanderThreadRNG(cdr, platoon)
        CDROverChargeRNG
        CDRReturnHomeRNG
        
-       if the commmander isn't busy doing stuff like moving, upgrading, building etc then look for something to build.
+       if the commmander isn't busy doing stuff like moving, upgrading, building etc then look for something to build and 
+       start building it. This introduces a problem if the ACU is at base with low health while units are attacking cause 
+       he will decide its time to build something instead of fighting.
 end
 
 function CDROverChargeRNG(aiBrain, cdr)
