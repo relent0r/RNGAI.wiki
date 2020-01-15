@@ -1,6 +1,7 @@
 BaseMonitorPlatoonDistress doesn't seem to work by default (its not used by the default AI). Not sure if its been broken forever or someone within faf team broke it.
 
-`BaseMonitorPlatoonDistress = function(self, platoon, threat)
+`
+BaseMonitorPlatoonDistress = function(self, platoon, threat)
         if not self.BaseMonitor then
             return
         end
@@ -24,7 +25,8 @@ BaseMonitorPlatoonDistress doesn't seem to work by default (its not used by the 
 
 The for loop will not run if the table is empty. Modify to
 
-`BaseMonitorPlatoonDistress = function(self, platoon, threat)
+`
+BaseMonitorPlatoonDistress = function(self, platoon, threat)
         if not self.BaseMonitor then
             return
         end
