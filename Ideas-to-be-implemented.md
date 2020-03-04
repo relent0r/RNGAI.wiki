@@ -9,6 +9,15 @@
 - Add support for more ACU modes. e.g tactical, defense, aggressive.
 - Get ACU to move to tactical locations instead of looking for units to kill if tactical mode is set
 
+# Navy
+
+- ~~Modify mass raid platoon to support submarine units.~~ *DONE
+- Add Naval threat points to tactical monitor.
+
+# Air
+
+- Add Air threat points to tactical monitor.
+
 # Platoon
 
 - ~~Complete engineer reclaim logic~~ *DONE
