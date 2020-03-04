@@ -17,6 +17,7 @@
 # Air
 
 - Add Air threat points to tactical monitor.
+- Respond to fast enemy air upgrade
 
 # Platoon
 
