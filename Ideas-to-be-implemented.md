@@ -4,21 +4,21 @@
 - ~~Stop ACU from walking to target positions.~~ *DONE
 - ~~Get ACU to try and maintain range on units.~~ *DONE
 - ~~Get ACU to change unit range if gun upgrade is present.~~ *DONE
-- Improve ACU return to base functionality. ACU should not walk in a straight line back.
-- Create ACU support platoons when the ACU is a certain radius from the base
+- Improve ACU return to base functionality. ACU should not walk in a straight line back. *Partially done.
+- ~~Create ACU support platoons when the ACU is a certain radius from the base~~ *DONE
 - Add support for more ACU modes. e.g tactical, defense, aggressive.
 - Get ACU to move to tactical locations instead of looking for units to kill if tactical mode is set
 
 # Platoon
 
-- Complete engineer reclaim logic
+- ~~Complete engineer reclaim logic~~ *DONE
 - Add more scout patrol locations
 - ~~Add mass markers as a scout destination to improve mass raid intel.~~ *DONE
 - ~~Add mercy snipe plan~~ *DONE
 - Add TML snipe plan
 - ~~Improve mass raid plan. Add mass marker locations if no threat derived.~~*DONE
 - ~~Add detection of underwater mass markers~~ *DONE
-- Get engineers to check for other units while moving towards build location, reclaim if possible.
+- ~~Get engineers to check for other units while moving towards build location, reclaim if possible.~~ *DONE
 - Improve general land plans. Check threats while moving towards destination and pull back if PD's detected. Squad support for artillery to deal with PDs?
 - Improve Air plans.
 - Support amphib squads maybe? or a separate plan completely.
@@ -50,5 +50,5 @@
 
 - Track enemy economy, structures, we could get scouts to do this? Uveso performs this check for this upgrade builders but it looks like it relies on having Omni available.If so scouts could perform this check though they are already performing ACU detection so this will increase cpu resources consumed.
 - Find tactical locations..what are these? We want to use these for the ACU and unit movement. e.g taking out positions where the enemy may be setting up a forward position.
-- Add one time scout locations, we could leverage the callforhelp ai to decide on these? Generally the ability to act on something thats spotted but still unknown. Chp did this with a transport drop, the AI didn't see it and even after enemy units were spotted did nothing about it. If we triggered a hipri scout then it could have known there were factory structures coming up.
+- ~~Add one time scout locations, we could leverage the callforhelp ai to decide on these? Generally the ability to act on something thats spotted but still unknown. Chp did this with a transport drop, the AI didn't see it and even after enemy units were spotted did nothing about it. If we triggered a hipri scout then it could have known there were factory structures coming up.~~ *DONE TacticalMonitor is the framework for this.
 - Support adding temp hi pri scout locations to support scouting suspect troop movement. Sprouto sets a permanent flag on his scout locations with a timeout value so he can purge them later.
