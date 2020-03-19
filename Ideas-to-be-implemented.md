@@ -35,6 +35,7 @@
 - ~~Add merge limit to attackforceai to avoid the platoons getting excessively big.~~ *DONE
 - ~~Create platoons for mass extractors~~ *DONE
 - ~~Add distresscall for mass extractors~~ *DONE
+- Dedicated SACU plans
 
 # Builders
 
@@ -56,6 +57,7 @@
 - ~~Increase minimum limits on engineer builders to stop it generating paths to positions within 25 units (or maybe 30 depending on testing.)~~ *DONE
 - ~~Extractor upgrade functions to support extractor platoons~~ *DONE
 - Tactical Mass location table build for locations to either place expansion markers or defensive markers.
+- Manual structure build function. Used for build once structures at specific positions outside of base locations.
 
 # Brain Management
 
