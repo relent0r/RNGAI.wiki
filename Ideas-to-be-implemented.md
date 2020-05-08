@@ -50,8 +50,9 @@
 
 # BaseTemplates
 
-- Create 20km+ base template and associated builders
+- ~~Create 20km+ base template and associated builders
 - Defence marker expansions...I could get the AI to place defence markers where enemies consistently walk through? Would then allow places for PD's to be built.
+- Generate factory rally points base on reverse pathing from the enemy start pos. Use amphib for navy. Requires changes to amphib marker values to amphib units.
 
 # Functions
 
