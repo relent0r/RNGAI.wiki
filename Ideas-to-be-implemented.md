@@ -8,6 +8,7 @@
 - ~~Create ACU support platoons when the ACU is a certain radius from the base~~ *DONE
 - Add support for more ACU modes. e.g tactical, defense, aggressive.
 - Get ACU to move to tactical locations instead of looking for units to kill if tactical mode is set
+- Platoon support locations to keep the ACU close to the front line when it has high health. May require platoon merging to get a platoon size large enough for this.
 
 # Navy
 
@@ -36,6 +37,7 @@
 - ~~Create platoons for mass extractors~~ *DONE
 - ~~Add distresscall for mass extractors~~ *DONE
 - Dedicated SACU plans
+- Rocketbot/Sniperbot shift to artillery squad, use different target logic levarging lerp to maintain range on targets.
 
 # Builders
 
@@ -65,3 +67,14 @@
 - Find tactical locations..what are these? We want to use these for the ACU and unit movement. e.g taking out positions where the enemy may be setting up a forward position.
 - ~~Add one time scout locations, we could leverage the callforhelp ai to decide on these? Generally the ability to act on something thats spotted but still unknown. Chp did this with a transport drop, the AI didn't see it and even after enemy units were spotted did nothing about it. If we triggered a hipri scout then it could have known there were factory structures coming up.~~ *DONE TacticalMonitor is the framework for this.
 - Support adding temp hi pri scout locations to support scouting suspect troop movement. Sprouto sets a permanent flag on his scout locations with a timeout value so he can purge them later.
+- Strategy Management. Using metrics to make decisions.
+Keep track of total claimed mexes, total claimed mexes for allies, and total claimed mexes for enemies for use in a “mex control” variable where we can determine how aggressive we need to be with upgrades and eco
+(Integrate current air manager)
+Keep track of enemy static defense counts for use as a trigger for “defense breaker” platoons
+Keep track of enemy air and mobile AA in its proportion to other mobile units- trigger heavy anti-land or snipe air builds if enemy is missing AA
+Keep track of factory counts, allied factory counts, and enemy factory counts- use as triggers/variables in priority functions 
+In essence collect data as a framework, then use that data as we figure out how
+
+- RNG personality system- once we figure out the strategy manager, set up the randomized names to match to specific personalities. I.e. an AI named Hector has a base EcoAggression of 1.3, AirAggression of 1.1, ArmyAggression of 0.8, TechAggression of 1.1, RaidRatio of 0.7, yielding an AI that is naturally more passive with its army, but builds and attacks with more bombers and other offensive air than usual while building more eco. These base variables would only be the base, and the strategy manager would still affect them, but it would provide a certain slant on gameplay for an AI of a certain name. could make this a toggle in the options.
+Would theoretically yield some interesting and unique playstyles, adding some “RNG” into decisionmaking
+
