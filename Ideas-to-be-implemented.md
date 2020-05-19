@@ -52,7 +52,7 @@
 
 # BaseTemplates
 
-- ~~Create 20km+ base template and associated builders
+- ~~Create 20km+ base template and associated builders~~ *DONE
 - Defence marker expansions...I could get the AI to place defence markers where enemies consistently walk through? Would then allow places for PD's to be built.
 - Generate factory rally points base on reverse pathing from the enemy start pos. Use amphib for navy. Requires changes to amphib marker values to amphib units.
 
@@ -66,13 +66,13 @@
 
 # Brain Management
 
-- Track enemy economy, structures, we could get scouts to do this? Uveso performs this check for this upgrade builders but it looks like it relies on having Omni available.If so scouts could perform this check though they are already performing ACU detection so this will increase cpu resources consumed.
+- ~~Track enemy economy, structures, we could get scouts to do this? Uveso performs this check for this upgrade builders but it looks like it relies on having Omni available.If so scouts could perform this check though they are already performing ACU detection so this will increase cpu resources consumed.~~ *DONE with mex counting and mex bp threats.
 - Find tactical locations..what are these? We want to use these for the ACU and unit movement. e.g taking out positions where the enemy may be setting up a forward position.
 - ~~Add one time scout locations, we could leverage the callforhelp ai to decide on these? Generally the ability to act on something thats spotted but still unknown. Chp did this with a transport drop, the AI didn't see it and even after enemy units were spotted did nothing about it. If we triggered a hipri scout then it could have known there were factory structures coming up.~~ *DONE TacticalMonitor is the framework for this.
 - Support adding temp hi pri scout locations to support scouting suspect troop movement. Sprouto sets a permanent flag on his scout locations with a timeout value so he can purge them later.
 - Strategy Management. Using metrics to make decisions.
-Keep track of total claimed mexes, total claimed mexes for allies, and total claimed mexes for enemies for use in a “mex control” variable where we can determine how aggressive we need to be with upgrades and eco
-(Integrate current air manager)
+~~Keep track of total claimed mexes, total claimed mexes for allies, and total claimed mexes for enemies for use in a “mex control” variable where we can determine how aggressive we need to be with upgrades and eco~~ *DONE
+
 Keep track of enemy static defense counts for use as a trigger for “defense breaker” platoons
 Keep track of enemy air and mobile AA in its proportion to other mobile units- trigger heavy anti-land or snipe air builds if enemy is missing AA
 Keep track of factory counts, allied factory counts, and enemy factory counts- use as triggers/variables in priority functions 
