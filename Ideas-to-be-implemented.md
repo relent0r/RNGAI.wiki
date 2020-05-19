@@ -18,8 +18,9 @@
 
 # Air
 
-- Add Air threat points to tactical monitor.
+- Add Air threat points to tactical monitor. ~~ *DONE
 - Respond to fast enemy air upgrade
+- Calculate Air threat vs Enemy and leverage to create offensive and defensive factory builders. ~~ *DONE
 
 # Platoon
 
