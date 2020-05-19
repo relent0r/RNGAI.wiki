@@ -4,11 +4,12 @@
 - ~~Stop ACU from walking to target positions.~~ *DONE
 - ~~Get ACU to try and maintain range on units.~~ *DONE
 - ~~Get ACU to change unit range if gun upgrade is present.~~ *DONE
-- Improve ACU return to base functionality. ACU should not walk in a straight line back. *Partially done. Use chps idea of getting the positions within an arc at points along the line towards the base to help him dodge fire while returning.
+- Improve ACU return to base functionality. ACU should not walk in a straight line back. *Partially done. Use chps idea of getting the positions within an arc at points along the line towards the base to help him dodge fire while returning. ~~ *DONE
 - ~~Create ACU support platoons when the ACU is a certain radius from the base~~ *DONE
 - Add support for more ACU modes. e.g tactical, defense, aggressive.
 - Get ACU to move to tactical locations instead of looking for units to kill if tactical mode is set
 - Platoon support locations to keep the ACU close to the front line when it has high health. May require platoon merging to get a platoon size large enough for this.
+- Improve ACU overcharge, attempt to get multiple units for OC instead of single targets.
 
 # Navy
 
