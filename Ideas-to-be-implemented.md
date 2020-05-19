@@ -73,11 +73,12 @@
 - Strategy Management. Using metrics to make decisions.
 ~~Keep track of total claimed mexes, total claimed mexes for allies, and total claimed mexes for enemies for use in a “mex control” variable where we can determine how aggressive we need to be with upgrades and eco~~ *DONE
 
-Keep track of enemy static defense counts for use as a trigger for “defense breaker” platoons
-Keep track of enemy air and mobile AA in its proportion to other mobile units- trigger heavy anti-land or snipe air builds if enemy is missing AA
-Keep track of factory counts, allied factory counts, and enemy factory counts- use as triggers/variables in priority functions 
+- Keep track of enemy static defense counts for use as a trigger for “defense breaker” platoons
+- Keep track of enemy air and mobile AA in its proportion to other mobile units- trigger heavy anti-land or snipe air builds if enemy is missing AA
+- Keep track of factory counts, allied factory counts, and enemy factory counts- use as triggers/variables in priority functions 
 In essence collect data as a framework, then use that data as we figure out how
 
 - RNG personality system- once we figure out the strategy manager, set up the randomized names to match to specific personalities. I.e. an AI named Hector has a base EcoAggression of 1.3, AirAggression of 1.1, ArmyAggression of 0.8, TechAggression of 1.1, RaidRatio of 0.7, yielding an AI that is naturally more passive with its army, but builds and attacks with more bombers and other offensive air than usual while building more eco. These base variables would only be the base, and the strategy manager would still affect them, but it would provide a certain slant on gameplay for an AI of a certain name. could make this a toggle in the options.
 Would theoretically yield some interesting and unique playstyles, adding some “RNG” into decisionmaking
+- ~~Dual economic personalities, mex ownership with decide how upgrade strategy to use, upgrade strategy impacts numbers of mexes that can upgrade at once, economic requirements for upgrades and economic requirements for unit building.~~ *DONE
 
