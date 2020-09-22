@@ -4,12 +4,12 @@
 - ~~Stop ACU from walking to target positions.~~ *DONE
 - ~~Get ACU to try and maintain range on units.~~ *DONE
 - ~~Get ACU to change unit range if gun upgrade is present.~~ *DONE
-- Improve ACU return to base functionality. ACU should not walk in a straight line back. *Partially done. Use chps idea of getting the positions within an arc at points along the line towards the base to help him dodge fire while returning. ~~ *DONE
+- ~~Improve ACU return to base functionality. ACU should not walk in a straight line back. *Partially done. Use chps idea of getting the positions within an arc at points along the line towards the base to help him dodge fire while returning. ~~ *DONE
 - ~~Create ACU support platoons when the ACU is a certain radius from the base~~ *DONE
 - Add support for more ACU modes. e.g tactical, defense, aggressive.
 - Get ACU to move to tactical locations instead of looking for units to kill if tactical mode is set
 - Platoon support locations to keep the ACU close to the front line when it has high health. May require platoon merging to get a platoon size large enough for this.
-- Improve ACU overcharge, attempt to get multiple units for OC instead of single targets.
+- ~~Improve ACU overcharge, attempt to get multiple units for OC instead of single targets.~~ *DONE
 
 # Navy
 
@@ -21,6 +21,8 @@
 - ~~Add Air threat points to tactical monitor.~~ *DONE
 - Respond to fast enemy air upgrade
 - ~~Calculate Air threat vs Enemy and leverage to create offensive and defensive factory builders.~~ *DONE
+- ~~Better threat checks when looking for targets~~ *DONE
+- ~~Add pathing for air to stop suicide movement~~ *DONE
 
 # Platoon
 
@@ -28,24 +30,24 @@
 - Add more scout patrol locations
 - ~~Add mass markers as a scout destination to improve mass raid intel.~~ *DONE
 - ~~Add mercy snipe plan~~ *DONE
-- Add TML snipe plan
+- ~~Add TML snipe plan~~ *DONE
 - ~~Improve mass raid plan. Add mass marker locations if no threat derived.~~*DONE
 - ~~Add detection of underwater mass markers~~ *DONE
 - ~~Get engineers to check for other units while moving towards build location, reclaim if possible.~~ *DONE
 - Improve general land plans. Check threats while moving towards destination and pull back if PD's detected. Squad support for artillery to deal with PDs?
-- Improve Air plans.
+- ~~Improve Air plans.~~ *DONE
 - Support amphib squads maybe? or a separate plan completely.
 - ~~Add merge limit to attackforceai to avoid the platoons getting excessively big.~~ *DONE
 - ~~Create platoons for mass extractors~~ *DONE
 - ~~Add distresscall for mass extractors~~ *DONE
 - Dedicated SACU plans
-- Rocketbot/Sniperbot shift to artillery squad, use different target logic levarging lerp to maintain range on targets.
+- ~~Rocketbot/Sniperbot shift to artillery squad, use different target logic levarging lerp to maintain range on targets.~~ *DONE Not via squads but micro functions
 
 # Builders
 
 - ~~Add T3 Air~~ *DONE
 - ~~Add support factories~~ *DONE
-- Add late game stuff
+- ~~Add late game stuff~~ *DONE
 - ~~Builder for bombers to hit radars~~ *DONE
 - ~~Differentiate between start locations and large expansion markers~~ *DONE
 - ~~Add a mass extractor loop builder to try and make extractor building more efficient.~~ *DONE
@@ -73,8 +75,8 @@
 - Strategy Management. Using metrics to make decisions.
 ~~Keep track of total claimed mexes, total claimed mexes for allies, and total claimed mexes for enemies for use in a “mex control” variable where we can determine how aggressive we need to be with upgrades and eco~~ *DONE
 
-- Keep track of enemy static defense counts for use as a trigger for “defense breaker” platoons
-- Keep track of enemy air and mobile AA in its proportion to other mobile units- trigger heavy anti-land or snipe air builds if enemy is missing AA
+- ~~Keep track of enemy static defense counts for use as a trigger for “defense breaker” platoons~~ *DONE defense structure threat is counted
+- ~~Keep track of enemy air and mobile AA in its proportion to other mobile units- trigger heavy anti-land or snipe air builds if enemy is missing AA~~ *DONE but we do not modify the build platoons yet. We should.
 - Keep track of factory counts, allied factory counts, and enemy factory counts- use as triggers/variables in priority functions 
 In essence collect data as a framework, then use that data as we figure out how
 
@@ -82,3 +84,6 @@ In essence collect data as a framework, then use that data as we figure out how
 Would theoretically yield some interesting and unique playstyles, adding some “RNG” into decisionmaking
 - ~~Dual economic personalities, mex ownership with decide how upgrade strategy to use, upgrade strategy impacts numbers of mexes that can upgrade at once, economic requirements for upgrades and economic requirements for unit building.~~ *DONE
 
+- FatBoy improvement. Maintain Range and build supporting AA units
+- Monkeylord improvement. Retreat on low health to recover or deny mass if too far from the target to finish?
+- Active Expansions. Set a single expansion as active and unlock more defensive builders to provide an economic way to defend expansions without building everywhere.
