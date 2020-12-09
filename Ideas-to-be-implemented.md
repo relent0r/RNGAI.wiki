@@ -42,9 +42,11 @@
 - ~~Add distresscall for mass extractors~~ *DONE
 - Dedicated SACU plans
 - ~~Rocketbot/Sniperbot shift to artillery squad, use different target logic levarging lerp to maintain range on targets.~~ *DONE Not via squads but micro functions
+- ArtilleryAI
 
 # Builders
 
+- T4 Structure builders
 - ~~Add T3 Air~~ *DONE
 - ~~Add support factories~~ *DONE
 - ~~Add late game stuff~~ *DONE
