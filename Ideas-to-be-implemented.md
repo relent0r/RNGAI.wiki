@@ -23,6 +23,8 @@
 - ~~Calculate Air threat vs Enemy and leverage to create offensive and defensive factory builders.~~ *DONE
 - ~~Better threat checks when looking for targets~~ *DONE
 - ~~Add pathing for air to stop suicide movement~~ *DONE
+- Add scouts to fighter platoons to improve intel during dogfights.
+- Put limits on fighters waiting due to threat.
 
 # Platoon
 
@@ -86,6 +88,7 @@ In essence collect data as a framework, then use that data as we figure out how
 Would theoretically yield some interesting and unique playstyles, adding some “RNG” into decisionmaking
 - ~~Dual economic personalities, mex ownership with decide how upgrade strategy to use, upgrade strategy impacts numbers of mexes that can upgrade at once, economic requirements for upgrades and economic requirements for unit building.~~ *DONE
 
-- FatBoy improvement. Maintain Range and build supporting AA units
+- ~~FatBoy improvement. Maintain Range and build supporting AA units~~ *DONE
 - Monkeylord improvement. Retreat on low health to recover or deny mass if too far from the target to finish?
 - Active Expansions. Set a single expansion as active and unlock more defensive builders to provide an economic way to defend expansions without building everywhere.
+- Base Alerts need to stop triggering from antisurface due to threat creep.
