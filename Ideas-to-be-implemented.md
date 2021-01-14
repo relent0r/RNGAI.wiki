@@ -1,3 +1,8 @@
+# Quick notes
+- mass extract upgrade limit with high income
+- scale power better with high income
+- fix sera t4 air aa
+
 
 # ACU
 
@@ -48,7 +53,7 @@
 
 # Builders
 
-- T4 Structure builders
+- ~~T4 Structure builders~~ *DONE
 - ~~Add T3 Air~~ *DONE
 - ~~Add support factories~~ *DONE
 - ~~Add late game stuff~~ *DONE
