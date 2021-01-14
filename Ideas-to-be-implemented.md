@@ -2,7 +2,7 @@
 - mass extract upgrade limit with high income
 - scale power better with high income
 - fix sera t4 air aa
-
+- be smarter about fabricators, do we need them if we already have lots of extractors? Its a waste of power/mass.
 
 # ACU
 
