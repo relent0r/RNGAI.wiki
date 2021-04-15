@@ -3,6 +3,7 @@
 - scale power better with high income - validate
 - fix sera t4 air aa - validate
 - be smarter about fabricators, do we need them if we already have lots of extractors? Its a waste of power/mass.- validate
+- read scenario file for civilian units that are marked for death and use that to determine some high value mass positions.
 
 # ACU
 
