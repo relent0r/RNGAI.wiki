@@ -6,6 +6,8 @@ e.g
 - Start Area (aka Blank Marker) : Defined at a position with a Blank Marker.
 - Naval Area : Defined as a position that should have a naval expansion. Usually 1 within a certain radius of a Blank Marker. But certain maps have large distances between the blank marker and water so this is not true in many cases. Uveso's method places a Naval Area when x number of Water path nodes are present within a certain radius.
 
+Note : Care is taken to make sure we are not creating expansion markers too close to a start position. Usually 80 units. AI will often ignore expansions that are within a certain radius of their start position. This is to avoid creating expansion bases on maps where multiple start positions are right next to each other which in turn causes issues with platoon former radius and general cpu load etc.
+
 There are also unique markers that were in the original maps for FA but are not used by AI often. The main reason for this is because map makers dont create them so AI developers stopped developing logic for them.
 - Combat Zone : The original logic for the combat zone was that scouts would have a location to go to at the start of the game when no intel was available. They served no other purpose. This was in the words of the GPG developers.
 - Defensive Point : Points where the AI will build a type of marker that uses a list of defensive structures in the builder. There are no builder managers associated with this type of marker. Note the Sorian AI does have expansions for this type of marker.
