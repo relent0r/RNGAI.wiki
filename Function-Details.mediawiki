@@ -11,3 +11,40 @@ function GetRandomEnemyPos(aiBrain)
     end
     return false
 end
+
+
+
+
+-- Start and end positions
+local startPos = Vector3(1, 2, 3)
+local endPos = Vector3(4, 5, 6)
+
+-- Distance to travel
+local distance = 10
+
+-- Calculate the direction vector
+local dir = (endPos - startPos):normalized()
+
+-- Calculate the interpolated position
+local pos = endPos - dir * distance
+
+-- Output the interpolated position
+print("Interpolated position: ", pos)
+
+-- Start and end positions
+local startPos = Vector3(1, 2, 3)
+local endPos = Vector3(4, 5, 6)
+
+-- Distance to travel
+local distance = 10
+
+-- Calculate the direction vector
+local dir = (endPos - startPos):normalized()
+
+-- Calculate the interpolated position
+local pos = startPos + dir * distance
+
+-- Output the interpolated position
+print("Interpolated position: ", pos)
+
+why is chatgpt so smart!
