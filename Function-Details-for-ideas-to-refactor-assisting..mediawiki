@@ -408,3 +408,120 @@ Do you want the assist manager to run forever, or should it stop when aiBrain.En
 Is the priority table stable and ordered by specificity, or do you sometimes reorder it dynamically? (That affects how we cache “bestUnit” searches.)
 
 If you answer those, I can propose a more optimized state split (including caching target candidates per rule and staggering scans per tick).
+
+
+
+Further.
+
+3) Split the big coroutine into “decision states” (each state answers one question)
+A good debugging-oriented breakdown is:
+
+
+Start
+Cache brain refs, locationType, manager position/radius, build multiplier
+
+
+UpdateRoster (Inputs snapshot + bookkeeping)
+Compute:
+
+total build power
+tech build power
+engineer counts
+current allocation per bpKey (focus accounting)
+
+
+
+AdjustRosterForEco (Remove/swap engineers)
+This is where “why did it remove these engineers?” becomes obvious.
+Emit events like:
+
+{evt="Remove", data={tech=1, reason="LowMass", eng=eng.UnitId, br=...}}
+
+
+
+CheckDisband
+If build power <= 0 disband; log reason.
+
+
+CollectAvailable
+Create sorted list of engineers not assigned; log counts by tech + sorted min/max BR.
+
+
+AssignAssists
+For each rule, pick best unit and assign engineers up to BP cap.
+Emit events like:
+
+{evt="RuleEval", data={rule=lookupKey, type=assistData.type, candidates=n}}
+{evt="TargetChosen", data={rule=lookupKey, unit=bestUnit.UnitId, dist=..., guards=...}}
+{evt="Assign", data={eng=eng.UnitId, unit=bestUnit.UnitId, br=..., committed=currentCommitted}}
+
+
+
+Wait
+Central pacing; transitions back to UpdateRoster.
+
+
+This produces logs that read like a story.
+
+4) Make “decisions” explicit: compute → decide → act (and log each phase)
+In your current code, scanning and acting are intertwined. For debugging, make each state follow a pattern:
+Pattern
+
+Collect inputs into a table (ctx)
+Select decision (what to do, why)
+Apply action
+Log decision + action
+Transition
+
+local mass = aiBrain:GetEconomyStoredRatio('MASS')
+local ctx = {
+    mass = mass,
+    requiredBP = aiBrain.EngineerAssistManagerBuildPowerRequired,
+    currentBP = aiBrain.EngineerAssistManagerBuildPower,
+    t1 = aiBrain.EngineerAssistManagerBuildPowerTech1,
+    t2 = aiBrain.EngineerAssistManagerBuildPowerTech2,
+    t3 = aiBrain.EngineerAssistManagerBuildPowerTech3,
+}
+
+PushDebugEvent(self, { evt="EcoSnapshot", data=ctx })
+
+if mass < 0.30 then
+    PushDebugEvent(self, { evt="Decision", data={ action="PruneEngineers", reason="LowMass" } })
+    -- act...
+else
+    PushDebugEvent(self, { evt="Decision", data={ action="NoPrune", reason="MassOK" } })
+end
+
+
+Improve the hardest-to-debug part: “why did it choose that target?”
+Your AssignAssists logic is where most confusion happens because it:
+
+scans candidates
+filters by unit state
+compares distance, guards, completion, etc.
+picks “best”
+assigns engineers until BP cap
+
+To debug this, add per-rule evaluation events:
+Good debug signals to log per rule
+
+rule type + bpKey
+number of candidates returned by GetUnitsAroundPoint
+for the chosen target:
+
+dist²
+number of guards
+unit state (Upgrading/Building/FractionComplete)
+reason it beat others (“closest”, “highest completion”, etc.)
+
+PushDebugEvent(self, { evt="RuleStart", data={ type=assistData.type, key=lookupKey, maxBp=maxBp } })
+
+-- after scan:
+PushDebugEvent(self, { evt="RuleCandidates", data={ key=lookupKey, count=RNGGETN(assistDesc or {}) } })
+
+-- once chosen:
+PushDebugEvent(self, { evt="TargetChosen", data={ key=lookupKey, unit=bestUnit.UnitId, dist=low, guards=NumAssist } })
+
+
+
+
