@@ -789,3 +789,91 @@ Do you want debugging always on for this platoon, or gated behind self.Debug / a
 
 Answer those and I’ll propose the exact logging granularity + the best “policy changed” behavior (soft vs hard abort).
 
+
+if self.TotalBuildRate == 0 then
+    self:ChangeState(self.Wait)
+end
+
+
+if availableCount == 0 then
+    self:ChangeState(self.Wait)
+end
+
+
+No return!
+
+Cause #1
+IsIdleExit for engineers.
+If idle reissue guard or just remove the isidlestate check. See what happens.
+
+
+Cause #2 (likely): Policy/focus changes trigger “abort current assist”
+In the thread you have:
+Luaif aiBrain.EngineerAssistManagerFocusCategoryand not EntityCategoryContains(aiBrain.EngineerAssistManagerFocusCategory, unitToAssist)and aiBrain:IsAnyEngineerBuilding(aiBrain.EngineerAssistManagerFocusCategory)and not unitToAssist.Blueprint.CategoriesHash.ENERGYPRODUCTION then    ...    eng.UnitBeingAssist = nil    breakendShow more lines
+This can fire late game because your brain policy updates every 10 seconds, and focus can flip between e.g. EnergyRequired ↔ General ↔ HighValue depending on economy signals.
+Even small changes can cause:
+
+engineer drops the guard
+manager later sees the same target still best under the new table
+reassigns → jitter
+
+✅ Fix options:
+
+Policy versioning: store aiBrain.EngineerAssistPolicyVersion and copy it to eng.AssistPolicyVersion when assigned. Only abort if the policy version changed and you really need to.
+Grace period / hysteresis for focus: “don’t switch focus unless it persists for N seconds” or “don’t abort assists unless new focus is priority > old focus by X”.
+
+Your request system is already a great foundation for this—your next step is to publish PolicyVersion and Reason.
+
+
+Cause #3 (very likely): Your “remainingTime > 4” gate causes oscillation
+In selection you filter targets like:
+Luaif remainingTime > 4 then    bestUnit = unitend``Show more lines
+Late game, with high build power, remaining time drops below 4 seconds often. That means:
+
+manager may choose the unit and assign
+within a tick or two remaining time < 4 → the unit is “no longer eligible”
+if the engineer thread also exits due to idle or completion triggers, it gets reassigned again when the unit starts the next task (factory builds next unit, structure starts next build, etc.)
+
+✅ Fix:
+
+Either reduce the threshold (e.g. > 1.5) or
+Make it state-dependent (factories can be “always eligible”) or
+Replace it with a “don’t add new assistants if remaining < threshold, but don’t drop existing ones”.
+
+This is subtle but important:
+Selection criteria (when to add more assistants) shouldn’t necessarily be the same as retention criteria (when to stop assisting).
+Right now your retention is “stop if idle/completed/focus changed”, which is too aggressive.
+
+5) Additional smaller issues that can cause churn
+(A) maxBp nil risk
+In AssignAssists you do:
+Lualocal maxBp = aiBrain.EngineerAssistRuleBP[lookupKey]local buildRateToCommit = maxBp * self.BuildMultiplierShow more lines
+If maxBp is nil for any key, this will explode (or behave weirdly depending on Lua environment).
+✅ Fix: default to some safe number:
+Lualocal maxBp = aiBrain.EngineerAssistRuleBP[lookupKey] or 0Show more lines
+(B) eng['rngdata'] may be missing for newly added units
+You initialize rngdata only in AssignToUnitsMachine for units present at creation time.
+If engineers are added later, you might access eng['rngdata'].IsAssistAssigned and crash or behave inconsistently.
+✅ Fix: ensure in roster loop:
+Luaif not eng.rngdata then eng.rngdata = {} endShow more lines
+(C) “Active” is always true right now
+Your brain loop starts each iteration with:
+Luaself.EngineerAssistManagerActive = trueShow more lines
+So the “disband when inactive” concept never happens.
+Not directly jitter-related, but it means the system will be constantly trying.
+
+6) How I’d debug the jitter quickly (to prove which cause is dominant)
+Add one structured log when a thread exits, with a reason.
+Right now you just break/return. You want:
+
+ExitReason = TargetDestroyed
+ExitReason = ManagerInactive
+ExitReason = Completed
+ExitReason = FocusMismatch
+ExitReason = EngineerIdle (if you keep it)
+ExitReason = Other
+
+Example:
+Lualocal function ExitAssist(eng, reason)    LOG(('[EAM] AssistExit eng=%s reason=%s target=%s'):format(        tostring(eng.UnitId), reason, eng.UnitBeingAssist and tostring(eng.UnitBeingAssist.UnitId) or 'nil'    ))    eng.UnitBeingAssist = nil    if eng.rngdata then eng.rngdata.IsAssistAssigned = nil endendShow more lines
+Then call ExitAssist(eng, "EngineerIdle"), etc.
+Within 1–2 games you’ll know exactly which path is producing the jitter.
