@@ -134,3 +134,258 @@ LuaLOG(string.format(  "RNGLOG_SPLIT_INPUT | leftover=%.2f excess=%.2f phase=%d 
 and if you use the weighted split:
 LuaLOG(string.format(  "RNGLOG_SPLIT_WEIGHTS | ecoDes=%.2f assistDes=%.2f ecoShare=%.2f eco=%.2f assist=%.2f",  ecoDesire, assistDesire, ecoShare, economyUpgradeSpend, engineerAssistRatio))Show more lines
 These are the dials you’ll actually tune.
+
+
+You’re describing the actual hard part correctly: you don’t want a “nice smooth allocator”, you want a system that:
+
+Never starves unit production (map control is king).
+Treats Assist as a luxury most of the time…
+…but makes Assist a deliberate weapon when there’s a time-bound window (react, tech spike, punish, defend, break parity).
+Avoids the classic failure modes:
+
+Eco takes too much → production/tempo collapses (lose map).
+Assist takes too much → you “feel good” short term but never scale income and stall later.
+
+
+
+So the right answer is not “always split leftover proportionally”. The right answer is: a baseline split + a gated “assist burst” mechanism + a stable eco floor + a rule that production wins first.
+Below is a structured review of your function (math/logic), and then a concrete rework of just the Eco/Assist part that respects your constraints.
+
+A) Quick correctness audit (math/logic errors + risky behaviors)
+A1) Logging bugs (these matter while tuning)
+You have copy/paste mistakes:
+LuaLOG(... AirGap ..., landGap, ...)LOG(... NavalGap ..., landGap, ...)Show more lines
+Should be airGap and navalGap. If you’re tuning based on those logs you will absolutely chase ghosts.
+Also in Section 6 you log self.ProductionRatios.Land before you assign it in Section 9. That “Final” is last-loop value. Use newLand there.
+✅ These don’t change behavior, but they directly harm tuning.
+
+A2) Inconsistent phase variable
+You compute highestPhase locally, but use brainIntel.HighestPhase in the eco bonus. If those diverge, you get contradictory phase scaling.
+✅ Use the local highestPhase consistently.
+
+A3) navalProjection is dead
+You compute it and then never change it. If intentional, fine; if not, it biases threatPressure toward naval risk always being “full strength”.
+
+A4) “Dominance clamp” + “throughput clamp” + normalization can create surprising side effects
+You:
+
+compute desired ratios with caps/mins
+normalize into productionAllocation
+then clamp again via factory throughput caps (Section 6)
+then compute leftover
+
+This is OK, but it means excessAllocation is a mix of:
+
+“dominance clamp freed money”
+“throughput clamp freed money”
+
+Those are different reasons and should not be treated the same when distributing between eco vs assist. More on that below.
+
+B) Why your Eco vs Assist allocator oscillates / feels “never right”
+B1) The allocator is sequential and clamp-heavy
+You pick eco, then compute assist from remainder, then temper assist, then scale back if they exceed leftover.
+This makes outcomes depend heavily on clamp collisions and ordering.
+B2) You treat excessAllocation as “extra budget” without knowing its origin
+If excess came from throughput clamp, that means “we literally can’t spend it on units due to factory consumption limits”. That’s a great time to spend on eco upgrades (or build more factories/expand).
+If excess came from dominance clamp, that means “we’re safe on that domain”. That might be a good time to spend on eco or it might be a good time to spend on assist to hit a timing.
+Right now it’s blended, so you sometimes shove too much into one side.
+B3) Your “nudge” fights your stated intent
+You currently reduce assist when constructionRatio is high. But constructionRatio being high usually means “we are in a growth/build window”. If assist is meant to be a weapon during windows, that nudge is counterproductive.
+If the real intent was “don’t oversubscribe engineers when they’re already busy,” then the correct mechanism is cap assist or transfer assist→eco (not subtract it and lose tempo).
+
+C) What you actually want: Baseline + Burst (not constant balancing)
+Given your clarified philosophy:
+
+Production wins first (already handled by productionAllocation logic).
+Eco upgrades should take a steady baseline from leftover (so you scale).
+Assist should be:
+
+small baseline most of the time
+plus bursts when conditions justify it
+
+
+
+That’s the missing abstraction: Assist is not a continuous “share” — it’s a mode.
+
+D) A better allocator that matches your design goals (minimal disruption)
+Step 1: Split excessAllocation into two types (optional but high value)
+In Section 5 and Section 6, track excess separately:
+
+excessFromDominance
+excessFromCaps
+
+Right now you have just excessAllocation.
+Why it matters:
+
+excessFromCaps strongly implies “units can’t spend it” → favor eco upgrades (and/or expansion infra).
+excessFromDominance implies “units don’t need it” → can be eco or assist depending on opportunity.
+
+If you don’t want extra variables, skip this and still apply the burst logic below. But if you do this, your allocator becomes much more rational.
+
+Step 2: Implement Baseline + Burst in Section 7 (drop-in logic)
+Here’s the concept (not a massive refactor):
+
+Compute leftover
+Allocate Eco baseline (steady, phase + trend based)
+Allocate Assist baseline (small)
+If an “opportunity window” is detected, transfer some Eco → Assist (burst), but never below eco floor
+Never exceed leftover
+
+Opportunity window signals (practical, not perfect)
+You want assist bursts when:
+
+High threat pressure (react quickly)
+Timing opportunity (enemy weak, you can push tech/production quickly)
+Stabilization needed (energy/mass trend bad but fixable by accelerated builds)
+Tech transition (phase bump, or HQ upgrade queued, etc.) — if you have that signal elsewhere, use it.
+
+You already have some of these:
+
+combinedPressure
+massTrend
+storage (mass/energy)
+maybe self.EcoManager has stall flags (if available)
+
+Concrete burst mechanism (the key idea)
+Assist burst should be a bounded transfer from eco spend, not a free growth that steals from unit production (since unit production is already prioritized).
+
+E) Suggested Section 7+8 rewrite (small, targeted, and tunable)
+This is intentionally incremental: it doesn’t change your production math; only the eco/assist split.
+
+----------------------------------------------------------------------
+-- 7) ECO & ASSIST REDISTRIBUTION (BASELINE + BURST)
+----------------------------------------------------------------------
+local totalUnitAllocation = newLand + newAir + newNaval
+local leftover = math.max(0, 1.0 - totalUnitAllocation)
+
+-- Floors: keep them absolute and small so they behave even when leftover is tiny
+local ecoFloorAbs    = 0.02
+local assistFloorAbs = 0.02
+
+-- Ceilings
+local ecoCeilAbs     = 0.45
+local assistCeilAbs  = 0.40  -- assist is a weapon, but still bounded
+
+-- Compute a stable eco baseline target (phase/trend/storage)
+local storageMass = self:GetEconomyStored('MASS') or 0
+local massTrend = (self.EconomyOverTimeCurrent and self.EconomyOverTimeCurrent.MassTrendOverTime) or 0
+
+local phaseNorm   = clamp((highestPhase - 1) / 2, 0, 1)        -- 1->0, 3->1
+local storageNorm = clamp(storageMass / 200, 0, 1)             -- 0..200 -> 0..1
+local trendNorm   = clamp(0.5 + safeDiv(massTrend, math.max(1, totalIncome), 0) * 0.5, 0, 1)
+
+-- Baseline eco: wants to rise later game + when trend/storage are good + when expansion pressure exists
+local ecoBaselineShare =
+    clamp( 0.25 + (0.20 * phaseNorm) + (0.15 * trendNorm) + (0.10 * storageNorm) + (0.20 * expansionPressure), 0.15, 0.60)
+
+-- Baseline assist: small by default (luxury)
+local assistBaselineShare = 0.10
+
+-- Turn shares into targets within leftover
+local ecoTarget    = leftover * ecoBaselineShare
+local assistTarget = leftover * assistBaselineShare
+
+-- Apply floors/ceilings safely
+local ecoMin = math.min(ecoFloorAbs, leftover)
+local assistMin = math.min(assistFloorAbs, leftover)
+
+economyUpgradeSpend  = clamp(ecoTarget, ecoMin, math.min(ecoCeilAbs, leftover))
+local remainingAfterEco = math.max(0, leftover - economyUpgradeSpend)
+engineerAssistRatio = clamp(assistTarget, assistMin, math.min(assistCeilAbs, remainingAfterEco))
+
+-- Now the BURST: transfer eco -> assist when a time-bound opportunity exists
+-- Opportunity heuristic (tune thresholds):
+local isThreatWindow = combinedPressure > 0.55
+local isStallWindow  = massTrend < -0.8  -- adjust based on your economy units
+local isTimingWindow = (combinedPressure > 0.35 and trendNorm > 0.55 and phaseNorm < 0.6) -- early/mid push window
+
+local burstWanted = (isThreatWindow or isStallWindow or isTimingWindow)
+
+if burstWanted and leftover > 0 then
+    -- Burst size depends on pressure; bounded to prevent eco collapse
+    local burst = clamp(0.05 + (combinedPressure * 0.10), 0.05, 0.18)
+
+    -- burst is taken from eco, but never below ecoMin
+    local canTake = math.max(0, economyUpgradeSpend - ecoMin)
+    local take = math.min(burst, canTake)
+
+    economyUpgradeSpend = economyUpgradeSpend - take
+    engineerAssistRatio = clamp(engineerAssistRatio + take, assistMin, math.min(assistCeilAbs, leftover - economyUpgradeSpend))
+end
+
+----------------------------------------------------------------------
+-- 8) TEMPERING (CAP/TRANSFER; DO NOT DELETE ASSIST)
+----------------------------------------------------------------------
+-- If engineers are already heavily constructing, cap additional assist growth
+-- (avoids runaway engineer congestion without killing tempo)
+local assistConsumption = self.EngineerAssistManagerCurrentConsumption or 0
+local spend = (self.cmanager and self.cmanager.categoryspend and self.cmanager.categoryspend.eng) or {}
+local totalEngSpend = (spend.T1 or 0) + (spend.T2 or 0) + (spend.T3 or 0) + (spend.com or 0)
+local constructionRatio = safeDiv(math.max(0, totalEngSpend - assistConsumption), math.max(1, totalIncome), 0)
+
+-- If construction is already extremely high, shift a little assist back to eco (not below assistMin)
+if constructionRatio > 0.75 then
+    local shift = math.min(0.05, math.max(0, engineerAssistRatio - assistMin))
+    engineerAssistRatio = engineerAssistRatio - shift
+    economyUpgradeSpend = clamp(economyUpgradeSpend + shift, ecoMin, math.min(ecoCeilAbs, leftover))
+end
+
+-- Final safety scale
+local combined = economyUpgradeSpend + engineerAssistRatio
+if combined > leftover and leftover > 0 then
+    local scale = leftover / combined
+    economyUpgradeSpend = economyUpgradeSpend * scale
+    engineerAssistRatio = engineerAssistRatio * scale
+end
+
+Why this matches your philosophy
+
+Production is still paramount: it already took its share first.
+Eco upgrades get a stable baseline (so you don’t fall behind economically).
+Assist is baseline low (luxury)…
+…but becomes a bounded weapon when pressure/opportunity triggers.
+The burst is a transfer (eco → assist), so you don’t accidentally violate the “leftover pot”.
+
+This tends to “feel right” because Assist stops being a constant tug-of-war and becomes a tactical lever.
+
+F) One more important improvement: make Assist bursts explicitly time-bound (hysteresis)
+Right now your logic will flicker if combinedPressure hovers around a threshold.
+Add a small state variable on self:
+
+self.AssistBurstTicksRemaining
+
+Example:
+
+If burstWanted becomes true → set to e.g. 6 cycles
+Each tick, decrement
+While > 0, keep burst active even if signal drops slightly
+
+That creates human-like commitment (“we decided to hit a timing, so we follow through for ~3 minutes”).
+This is often the difference between “AI dithers” and “AI spikes”.
+
+G) If you want, I can also rationalize the “excessAllocation” usage
+Right now you use excessAllocation heavily in eco/assist distribution, but it’s a mixed signal.
+If you implement excessFromCaps vs excessFromDominance, the rule becomes:
+
+excessFromCaps → primarily eco upgrades / expansion infra (since units literally can’t use it)
+excessFromDominance → candidate for assist bursts (timing pushes) or eco if no window
+
+That alone reduces the “either too little eco or too little assist” frustration because you stop treating all excess as identical.
+
+Two targeted questions (so I can tune the burst trigger correctly)
+
+
+What is the most reliable indicator in your system that there is a time-bound opportunity?
+
+Example: enemy threat dip, scout intel “enemy teching”, enemy base exposed, etc.
+If you already have an “opportunity flag” in BrainIntel/IntelManager, we should drive bursts from that instead of heuristics.
+
+
+
+Do you have (or can you cheaply add) an “eco stall” boolean in EcoManager?
+
+Mass stall + energy stall detection is usually better than raw massTrend thresholds.
+
+
+
+If you answer those, I can give you a very tight burst trigger that behaves predictably and doesn’t require constant coefficient fiddling.
