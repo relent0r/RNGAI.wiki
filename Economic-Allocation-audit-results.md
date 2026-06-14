@@ -1,373 +1,611 @@
-My overall read is:
 
-this version is less obviously broken
-but it still has a few real logic bugs
-and several areas where later edits appear to have overwritten earlier logic without removing it
+Duplicate keys
 
-So below I’m going to separate things into:
 
-high-confidence bugs
-medium-confidence logic gaps / AI tunnel vision scars
-dead / duplicate / stale code
-what I’d fix first
+spamEconomyUpgradeSpend = 0.05,
+spamEngineerAssistRatio = 0.05,
+spamEconomyUpgradeSpend = 0.12,
+spamEngineerAssistRatio = 0.08
 
-Executive summary
-The biggest issues I see are:
 
-The dominance clamp can be undone by the normalization step
-Section 7 and Section 8 fight each other; part of the assist logic is effectively overwritten
-Air threat affects domain mix, but not total production pressure
-There are likely invalid Lua for loops unless these are custom iterators
-A debug log is reading stale self.ProductionRatios before final assignment
-There are still inconsistent semantics around “air” = anti-air
-A few variables are dead / stale / partially replaced
+phaseNormDivisor = 2.0,
+trendNormOffset = 0.5,
+phaseNormDivisor = 3.0,
+trendNormOffset = 0.4,
 
-So yes — this still looks like something an AI has refined in pockets while leaving surrounding assumptions only half-updated.
 
-High-confidence issues
-1) Dominance clamp can be completely undone by normalization
-This is the biggest real problem in the current version.
+ecoExpansionWeight = 0.20,
+ecoExpansionWeight = 0.35,
+
+
+Stale
+
+LOG(string.format("RNGLOG_EXPANSION_AUDIT | Intent: %.2f | Cap: %.2f | Final: %.2f", landIntent, currentCapMass, self.ProductionRatios.Land))
+
+***
+
+You still have the stale debug log bug in throughput clamping
+You still log this:
+LuaLOG(string.format("RNGLOG_EXPANSION_AUDIT | Intent: %.2f | Cap: %.2f | Final: %.2f", landIntent, currentCapMass, self.ProductionRatios.Land))Show more lines
+At that point, self.ProductionRatios.Land has not yet been updated for this loop.
+Final assignment only happens later:
+Luaself.ProductionRatios.Land = newLand``Show more lines
+Result
+That log line is still printing the previous iteration’s value, not the current final post-clamp land ratio.
+Fix
+Use newLand instead of self.ProductionRatios.Land.
+
+
+Final budget can still exceed available economy after trend scaling
+This is probably the most important remaining logic issue.
 Current flow
-For land:
+In Section 8, you do:
 
+compute totalDemand
+if totalDemand > 1.0, scale eco/assist down
+then apply trendFactor
+then compute leftoverAfterEco
 
-desiredLand = math.max(minAllocation, math.min(normalized + (shift * maxShiftLandRatio * currentBias.Land), maxShiftLandRatio))
-
-if ((myThreat.LandNow or 0) + (myThreat.AllyLandThreat or 0)) > ((enemyThreat.Land or 0) * threatFactorThreshold) and projectedLandRisk < 0.30 then
-    excessAllocation = excessAllocation + math.max(0, desiredLand - minAllocation)
-    desiredLand = minAllocation
-end
-
-Then later:
-
-local newLand, newAir, newNaval = desiredLand, desiredAir, desiredNaval
-local totalUnitNeeds = newLand + newAir + newNaval
-
-if totalUnitNeeds > 0 then
-    local normFactor = productionAllocation / totalUnitNeeds
-    newLand  = newLand  * normFactor
-    newAir   = newAir   * normFactor
-    newNaval = newNaval * normFactor
-end
-
-Why this is wrong
-If a domain gets clamped down to minAllocation, but the total desired unit spend is now below productionAllocation, normalization scales it back up again.
-That means:
-
-you “free” excess into excessAllocation
-but then refill the production budget anyway by scaling the domains back up
-
-So the clamp does not necessarily reduce actual production.
-Concrete example
-Suppose:
-
-productionAllocation = 0.70
-desiredLand = 0.20 after dominance clamp
-desiredAir = 0.20
-desiredNaval = 0.00
-
-Then:
-
-totalUnitNeeds = 0.40
-normFactor = 0.70 / 0.40 = 1.75
-
-Now:
-
-newLand = 0.35
-newAir = 0.35
-
-So land got clamped to 0.20, but normalization pushes it back to 0.35.
-Why this smells like AI tunnel vision
-Someone solved “clip safe dominant domains to minimum” but didn’t re-check the downstream normalization step.
-Fix direction
-You need one of these approaches:
-Option A — dominance clamp should reduce total production spend
-If you truly want the extra budget freed, then after dominance clamping you must not normalize back to productionAllocation.
-Instead normalize to the remaining desired total, or leave slack for eco/assist.
-Option B — dominance clamp should only reweight domain mix
-Then don’t add that “freed” amount to excessAllocation, because it was never really freed.
-Right now it’s trying to do both, which is inconsistent.
-
-Section 7 and Section 8 conflict; assist logic is partially overwritten
-This is another strong one.
-In Section 7:
-You compute a proper split:
-
-
-economyUpgradeSpend = clamp(leftover * (ecoWeight / totalWeight), ecoFloor, maxEcoSpend)
-engineerAssistRatio = clamp(leftover - economyUpgradeSpend, assistFloor, leftover)
-
-
-economyUpgradeSpend = clamp(economyUpgradeSpend + (excessAllocation * 0.4), ecoFloor, maxEcoSpend)
-engineerAssistRatio = clamp(engineerAssistRatio + (excessAllocation * 0.6), assistFloor, maxAssistSpend)
-
-Then in Section 8:
-You largely recompute assist from scratch:
-
-
-local baseAssist = clamp(leftover * (assistWeight / totalWeight), assistFloor, leftover)
-local nudgeValue = (constructionRatio * 0.15)
-local temperedAssist = math.max(assistFloor, baseAssist - nudgeValue)
-
-engineerAssistRatio = clamp((temperedAssist * trendFactor) + (excessAllocation * 0.6), assistFloor, leftoverAfterEco)
-
+Luaif totalDemand > 1.0 then    ...    economyUpgradeSpend = math.max(ecoFloor, economyUpgradeSpend * scale)    engineerAssistRatio = math.max(assistFloor, engineerAssistRatio * scale)endeconomyUpgradeSpend = clamp(economyUpgradeSpend * trendFactor, ecoFloor, maxEcoSpend)engineerAssistRatio = clamp(engineerAssistRatio * trendFactor, assistFloor, maxAssistSpend)``Show more lines
 Why this is a problem
-The Section 7 assist result is mostly overwritten.
-The important line is:
+You scale eco/assist down to fit, but then you multiply them back up with trendFactor.
+There is no second final cap pass after trend scaling.
+So even if you fixed total demand, the trend scaling can re-break it.
+That means
+You can end the loop with:
+Plain Textunits + actual construction + eco + assist > 1.0Show more lines
+even though you already had a safety step.
+Best fix
+After applying trendFactor, do one last hard-budget clamp / proportional scale.
 
-engineerAssistRatio = clamp(engineerAssistRatio + (excessAllocation * 0.6), ...)
 
-…but then Section 8 ignores that computed result and rebuilds assist from baseAssist, trendFactor, and excessAllocation * 0.6.
-So Section 7’s assist value is not really the final assist logic. It’s mostly dead intermediate state.
+***
+
+assistFloor / ecoFloor can force oversubscription when there is no room
+Related to the above, but distinct.
+You enforce floors like this:
+LuaeconomyUpgradeSpend = clamp(..., ecoFloor, maxEcoSpend)engineerAssistRatio = clamp(..., assistFloor, maxAssistSpend)Show more lines
+and during scaling:
+LuaeconomyUpgradeSpend = math.max(ecoFloor, economyUpgradeSpend * scale)engineerAssistRatio = math.max(assistFloor, engineerAssistRatio * scale)``Show more lines
 Why this matters
-You now have two contradictory models:
+If:
 
-Section 7 says: “split leftover between eco and assist”
-Section 8 says: “actually, recompute assist from its own base formula and eco health”
+production is high
+actual construction is already high
+total income is under pressure
 
-This is a very common sign that an AI “added tempering” without removing the prior allocation logic.
-Fix direction
-Pick one:
+then there may simply not be enough room left for both eco and assist floors.
+In that case, the floors themselves can force total demand above 1.0.
+This is a design decision you should make explicitly
+Either:
+Option A — floors are soft
+They apply only when budget exists.
+Option B — floors are hard
+Then you need to allow production to shrink further to make room.
+Right now the code is treating them like hard floors, but without always reclaiming enough from production to honor them safely.
 
-either Section 7 computes the final raw assist and Section 8 merely scales it
-or Section 8 owns the whole assist computation and Section 7 should only compute eco + leftover budget
+***
 
-Right now it’s split across both in a messy way.
+5) Inactive bases are no longer zeroed out — likely a regression
+This one is easy to miss and I’d call it a real behavioural bug.
+In your earlier version, inactive bases were explicitly reset:
+Luaelse    fmgr.BaseLandRatio, fmgr.BaseAirRatio, fmgr.BaseNavalRatio = 0, 0, 0endShow more lines
+In the current version, that else is gone.
+Now you do:
+Luafor _, v in self.BuilderManagers do    local fmgr = v.FactoryManager    if fmgr.LocationActive then        ...        fmgr.BaseLandRatio = ...        fmgr.BaseAirRatio = ...        fmgr.BaseNavalRatio = ...    endendShow more lines
+Why this matters
+If a base was active on a previous loop and later becomes inactive, its old ratios may remain stale.
+That can create hard-to-explain behaviour where a dead/inactive base still appears to “want” budget.
+Fix
+Put the zeroing branch back.
 
-Air threat affects mix, but not overall production pressure
-This is a subtle but important logic gap.
+***
+
+brainIntel.HighestPhase vs local highestPhase is still inconsistent
 You compute:
-local airGap = (enemyThreat.AntiAir or 0) - ((myThreat.AntiAirNow or 0) + (myThreat.AllyAntiAirThreat or 0))
-
-You use it in domain ratio calculation:
-
-local shift = (airGap > 0) and (airGap / airTotalThreat) or 0
-desiredAir = ...
-
-But in global production pressure:
-You only use land and naval:
-
-local projectedLandRisk  = ...
-local projectedNavalRisk = ...
-local threatPressure = math.max(projectedLandRisk, projectedNavalRisk)
-...
-local isHighPressure = math.max(projectedLandRisk, projectedNavalRisk) > 0.35
-
-Why this is a logic gap
-If enemy air threat is the main danger, the AI may shift within the production mix toward air, but it does not increase the total production budget ceiling because air is absent from the pressure model.
-So the system can say:
-
-“yes, we need more air”
-but also “overall pressure is low, keep production allocation lower”
-
-That may be wrong depending on your game dynamics.
-Why this feels like tunnel vision
-Looks like the air-domain formula was improved, but the upstream production pressure model was not updated to include air risk.
-Fix direction
-If air dominance matters to survival, you probably want something like:
-
-
-local projectedAirRisk = clamp(safeDiv(airGap, math.max(1, enemyThreat.AntiAir or 0), 0), 0, 1)
-local threatPressure = math.max(projectedLandRisk, projectedAirRisk, projectedNavalRisk
-
-At minimum, I’d review whether air pressure should influence productionAllocation and isHighPressure.
-
-
-
-brainIntel.HighestPhase vs local highestPhase is inconsistent
-You compute:
-
-local highestPhase = math.max(brainIntel.LandPhase or 1, brainIntel.AirPhase or 1, brainIntel.NavalPhase or 1)
-
-Then later use:
-
-
-if (brainIntel.HighestPhase or 0) > 1 then
-    economyUpgradeSpend = economyUpgradeSpend + (0.03 * (brainIntel.HighestPhase or 0))
-end
-
-But elsewhere you use the local highestPhase.
-Why this is bad
-Now there are two sources of truth for the same concept:
+Lualocal highestPhase = math.max(brainIntel.LandPhase or 1, brainIntel.AirPhase or 1, brainIntel.NavalPhase or 1)Show more lines
+But later still use:
+Luaif (brainIntel.HighestPhase or 0) > cfg.phaseUpgradeThreshold then    economyUpgradeSpend = economyUpgradeSpend + (cfg.phaseUpgradeSpendFactor * (brainIntel.HighestPhase or 0))endShow more lines
+Why this matters
+You still have two sources of truth:
 
 highestPhase
 brainIntel.HighestPhase
 
-If they are ever out of sync, behaviour becomes inconsistent.
+If they ever diverge, your economy phase scaling becomes inconsistent with the rest of the function.
 Fix
-Pick one and use it everywhere.
-This is another classic partial-refactor scar.
+Use highestPhase everywhere within this function.
 
-Medium-confidence logic gaps / design issues
-8) excessAllocation still has a conceptual inconsistency
-This version is better than the previous one because the final safety scaling helps contain runaway totals.
-But there is still a conceptual issue:
-
-excessAllocation is accumulated when domains are reduced
-but due to normalization, some of that “freed” amount may not actually remain freed
-then it is later used to bias eco/assist upward
-
-So even though this version does not double-spend in as blatant a way as the old one, the excessAllocation signal is still not fully trustworthy unless you fix the dominance clamp / normalization interaction first.
-In short:
-excessAllocation assumes production shrank, but normalization may refill it.
-
-combinedPressure is assigned twice / basePressure is mostly redundant
-You do:
+***
 
 
-local basePressure = math.max(threatPressure, expansionPressure)
-local combinedPressure = basePressure
-combinedPressure = math.max(threatPressure, expansionPressure * (1.0 - clamp(totalLocalClaims, 0, 0.75)))
-
-Why this matters
-This isn’t a bug by itself, but it’s strong evidence of iterative patching.
-basePressure only exists as an intermediate stepping stone to a later revised formula. That kind of remnants make debugging harder because it’s no longer clear what the intended model really is.
-
-totalLocalClaims is both a reducer and an additive production driver
-You do two conflicting things with it.
-First:
-You reduce expansion pressure using local claims:
-
-combinedPressure = math.max(threatPressure, expansionPressure * (1.0 - clamp(totalLocalClaims, 0, 0.75)))
-
-Then:
-You add local claims directly into production allocation:
-
-local productionAllocation = clamp(minProd + (combinedPressure * (maxProd - minProd)) + totalLocalClaims, minProd, maxProd)
-
-Why this is suspicious
-That means local claims simultaneously:
-
-reduce one source of pressure
-then independently increase final production
-
-That may be intentional, but it’s hard to reason about and feels like two separate fixes layered on top of each other.
-This one I’d classify as possible over-correction, not definitely wrong.
-
-navalProjection is dead logic scaffolding
-
-You set:
-
-local navalProjection = 1.0
-
-and use it here:
-local projectedNavalRisk = clamp(safeDiv(navalGap * navalProjection, math.max(1, enemyThreat.Naval or 0), 0), 0, 1)
-
-But navalProjection is never changed.
+storageNorm is calculated but never used
+You calculate:
+Lualocal storageNorm = clamp(massStored / cfg.storageNormDivisor, 0, 1)Show more lines
+but never use it.
 Meaning
-This looks like the code was intended to gain symmetry with landProjection, but the naval-side projection model was never actually implemented.
-That’s not harmful on its own, but it is a sign of an incomplete refactor.
+This is either:
 
+dead tuning scaffolding, or
+a partially removed idea
 
+Either way, it will confuse tuning because it looks important but currently does nothing.
 
+***
 
-Dead / duplicate / stale code
-These aren’t necessarily game-breaking, but they indicate the function has been reworked in layers.
-13) Duplicate section numbering / structure drift
-You have:
+basePressure and zoneCount are dead variables
+These are harmless, but they’re clutter:
+Lualocal basePressure = math.max(threatPressure, expansionPressure)Show more lines
+never used.
+Lualocal zoneShow more lines
+only incremented, never used.
+These are strong signs the logic has had layers added and removed without cleanup.
 
--- 3) BIAS & MAP CONTEXT
--- 4) THREAT GAPS & RISKS
-then later another -- 2) ECONOMY & ASSIST BASELINE
-then another -- 4) PRESSURE MODEL -> DYNAMIC PRODUCTION BUDGET
+***
 
-That doesn’t affect runtime, but it’s a strong signal the function has been stitched together from multiple revisions.
+Air is still semantically “anti-air” but logged as “air”
+You still do:
+Lualocal airGap = (enemyThreat.AntiAir or 0) - ((myThreat.AntiAirNow or 0) + (myThreat.AllyAntiAirThreat or 0))Show more lines
+and then log:
+LuaRawEnemyAirMyAirShow more lines
+Why this matters
+Even if intentional, the naming is misleading.
+That’s exactly the sort of thing that causes later tuning mistakes because someone thinks they’re adjusting air power response when they’re actually adjusting anti-air coverage logic.
+At minimum, rename the logs/comments to reflect what’s really being measured.
 
-14) zoneCount is effectively unused
-Only referenced in a commented log.
-15) basePressure is effectively throwaway
-Can be inlined.
-16) navalProjection is currently dead as dynamic state
-See above.
-17) Some comments no longer match the real control flow
+***
 
--- 7) ECO & ASSIST REDISTRIBUTION (PARALLEL SPLIT)
+Unconditional logs were left in outside the debug guard
+These two lines are unconditional:
+LuaLOG(string.format("RNGLOG_DOM_CLAMP ..."))LOG(string.format("RNGLOG_ASSIST_CONFLICT ..."))Show more lines
+Why this matters
+If cfg.debugEnabled is meant to control economic logging, these should be under the same guard.
+Otherwise you’ve got tuning logs always enabled regardless of config.
+That is very likely accidental.
 
-That sounds authoritative, but then Section 8 re-derives assist again.
-So the comment overstates the importance of Section 7.
+***
 
-A couple of runtime safety concerns
-18) Possible nil-index here
-local myLabel = self.BuilderManagers['MAIN'].Label or 0
-
-If 'MAIN' is ever missing, this explodes before the or 0 helps.
-Safer:
-local myLabel = (self.BuilderManagers['MAIN'] and self.BuilderManagers['MAIN'].Label) or 0
-
-Same for later builder-manager loops
+Default fallback uses “spam” values as generic defaults
 You do:
+Lualocal economyUpgradeSpend = self.EconomyUpgradeSpendDefault or cfg.spamEconomyUpgradeSpendlocal engineerAssistRatio = self.EngineerAssistRatioDefault or cfg.spamEngineerAssistRatioShow more lines
+Why this is questionable
+“Spam” values are role/override settings, not clean generic defaults.
+Semantically, these should probably be something like:
 
-local fmgr = v.FactoryManager
-if fmgr.LocationActive then
+defaultEconomyUpgradeSpend
+defaultEngineerAssistRatio
 
-If FactoryManager is ever nil, this will error.
-Maybe guaranteed in your codebase — but from a defensive perspective it’s worth noting.
+and spam should be its own override only.
+Right now the fallback naming is misleading even if the values happen to be okay.
 
-The strongest “AI tunnel vision” tells in this version
-If I had to point to the biggest clues this has been machine-patched in narrow slices, they’d be:
-1. Section 7 and Section 8 both think they own assist logic
-That’s the biggest structural smell.
-2. Dominance clamp doesn’t harmonize with normalization
-A local fix was added without revalidating downstream math.
-3. Air was refined in one place but not in the pressure model
-Another partial integration issue.
-4. Logging references stale state
-Debugging was patched in without checking ordering.
-5. Iteration syntax looks “plausible” rather than verified
-That is extremely AI-ish if the code hasn’t actually been executed.
+***
 
-What I would fix first
-If this were mine, I’d tackle it in this order:
-1) Fix dominance clamp vs normalization
-This is the most likely real behavioural bug.
-2) Make Section 7 or Section 8 the single owner of assist computation
-Right now the assist model is split across two competing steps.
-3) Decide whether air risk belongs in combinedPressure
-If air danger matters strategically, the current pressure model is incomplete.
-4) Validate every for ... in ... do
-If these aren’t custom iterators, they need pairs() / ipairs().
-5) Clean up source-of-truth inconsistencies
-Especially:
-
-highestPhase vs brainIntel.HighestPhase
-anti-air vs air naming
-
-
-My overall verdict
-Compared to the previous version, this one is:
-
-more coherent
-safer around state writes
-less blatantly double-spending
-
-…but it still has real structural inconsistencies.
-The most important one is this:
-
-the function says certain production surplus is “freed”, but the normalization step can silently reabsorb that freed budget back into production.
-
-That alone is enough for me to say the function is still not fully logically sound.
+navalProjection is still effectively static
+You configured it, which is fine, but right now:
+Lualocal navalProjection = cfg.projectionDefaultNavalShow more lines
+and it never changes.
+That means you’ve parameterized it, but not actually made naval projection context-sensitive the way land projection is.
+Not a bug — just incomplete symmetry.
 
 
 
+***
+productionAllocation can still be held up by minProd
+This one is subtle.
+You now do:
+LuaproductionAllocation = math.max(minProd, productionAllocation - excessAllocation)Show more lines
+That is much better than before.
+But if the purpose of dominance clamping is to genuinely free budget for eco/assist, minProd can still stop production from falling as far as the freed amount implies.
+That may be totally intentional.
+I just wouldn’t assume dominance always fully translates into eco/assist budget while minProd exists.
+
+
+***
+
+Documentation draft for your config map
+Below is a markdown-ready documentation section you can paste into your repo docs.
+I’ve written it as documentation rather than inline comments.
+
+Economy Allocation Configuration
+Purpose
+The economy allocation configuration defines the tuning inputs used by AdjustEconomicAllocation.
+It centralizes the AI’s economic decision-making into a single map so that production pressure, economy spend, engineer assist, threat response, and role-based behaviour can be tuned without repeatedly editing the core allocation logic.
+The config is intended to be:
+
+hot-swappable at runtime through self.EcoConfig
+grouped by behaviour domain
+safe to tune incrementally
+separate from the control-flow implementation
+
+If self.EcoConfig is not provided, the allocator falls back to the embedded default config.
+
+Configuration model overview
+The allocator uses the config in five broad stages:
+
+
+Map and path context
+
+Detects whether the map should be treated as naval-oriented
+Adjusts land projection risk when direct land access is not available
+
+
+
+Threat and local pressure analysis
+
+Calculates threat gaps by domain
+Evaluates local expansion/base pressure
+Builds local claim pressure from factory capacity and nearby threats
+
+
+
+Production budget sizing
+
+Converts global pressure into a total production budget
+Applies role-based and saturation-based overrides
+
+
+
+Domain allocation
+
+Splits production budget across land, air, and naval
+Applies strategic biasing and dominance suppression
+
+
+
+Economy and assist budgeting
+
+Allocates remaining budget into economy upgrades and engineer assist
+Applies construction pressure and trend-based tempering
 
 
 
 
+Configuration groups
+General controls
+These settings control global debug behaviour and broad allocator sensitivity.
+
+
+debugEnabled
+Enables detailed economic logging.
+
+
+threatFactorThreshold
+Defines when the AI considers itself sufficiently dominant in a domain to reduce spending there.
+
+
+brToMassFactor
+Heuristic used to convert aggregate build rate into estimated mass consumption for local claim pressure.
 
 
 
+Map and naval context
+These keys affect how the AI interprets map topology and naval relevance.
+
+
+mapWaterRatioThreshold
+Minimum water ratio before a non-land main path is considered enough to classify the map as naval-significant.
+
+
+navalFocusMultiplier
+Extra naval weighting applied when naval focus is considered strategically safe.
 
 
 
+Projection dampeners
+Projection values describe how much enemy threat should count when direct engagement is constrained.
+
+
+projectionDefaultLand
+Standard land threat projection when movement is normal.
+
+
+projectionDefaultNaval
+Standard naval projection multiplier.
+
+
+projectionStalledLand
+Reduced land projection when enemy access is blocked by pathing or island separation.
+
+
+projectionEnemyStructureLand
+Increases projected land risk if the enemy has a structure foothold on the local island.
+
+
+projectionEnemyUnitsLand
+Increases projected land risk when only enemy units are present locally.
 
 
 
+Threat differential weighting
+These adjust the severity of threat-gap derived risk.
+
+
+landGapWeight
+Multiplier for land threat-gap derived risk.
+
+
+navalGapWeight
+Multiplier for naval threat-gap derived risk.
+
+
+These are useful when one domain is proving too reactive or not reactive enough relative to raw threat differences.
+
+Local threat divisors
+These keys normalize localized threat values into a 0–1 style pressure scale.
+
+landThreatDivisor
+airThreatDivisor
+navalThreatDivisor
+
+Lower values make a domain react more aggressively to local danger.
+Higher values make it less sensitive.
+
+Expansion panic and structural pressure controls
+These influence how much expansion pressure contributes to production demand.
+
+
+expansionDampenerMin
+Minimum dampening applied to non-main bases.
+
+
+expansionDampenerFactor
+Additional dampening contribution based on projected land risk.
+
+
+gravityPressureDivisor
+Normalization divisor for converting global economic gravity into expansion pressure.
+
+
+localClaimsMaxClamp
+Maximum amount by which accumulated local claims can reduce global expansion pressure.
+
+
+These parameters are especially important when trying to stop overreaction from many small expansion bases.
+
+Phase and strategy modifiers
+These define when the allocator should lean harder into economy upgrades or engineer support.
+
+
+phaseUpgradeThreshold
+Minimum phase before phase-based economy upgrading kicks in.
+
+
+phaseUpgradeMassTrendMin
+Minimum allowed trend for phase-based eco upgrade expansion.
+
+
+phaseUpgradeMassStoredMin
+Stored mass threshold that can also unlock stronger economy investment.
+
+
+phaseUpgradeSpendFactor
+Additional economy spend granted per phase above threshold.
+
+
+t3AirRushAssistBonus
+Extra assist allocation granted during T3 air rush strategy.
 
 
 
+Base domain allocations and shift ceilings
+These control the minimum investment per production domain and maximum permitted shift.
 
 
+minAllocation
+Minimum domain allocation before normalization and dominance logic.
 
+
+maxShiftLandDefault
+
+
+maxShiftAirDefault
+
+
+maxShiftNavalDefault
+Domain-specific allocation ceilings under normal roles.
+
+
+maxShiftLandSpam
+Higher land cap used by spam-oriented roles.
+
+
+These are the main tuning levers for how far the allocator can deviate from default production ratios.
+
+Role and low-saturation overrides
+These force more conservative eco/assist behaviour under specific strategic conditions.
+
+
+spamEconomyUpgradeSpend
+
+
+spamEngineerAssistRatio
+Override values used for spam-player or low-saturation behaviour.
+
+
+lowSatThreshold
+Saturation threshold below which the allocator falls back to low-saturation behaviour.
+
+
+lowSatPhaseThreshold
+Phase limit for the low-saturation override path.
+
+
+These settings are important for preventing the allocator from overcommitting to upgrades while basic expansion space still exists.
+
+Production budget controls
+These define the total envelope available for unit production.
+
+
+minProdBudget
+Lower bound of total production allocation.
+
+
+maxProdBudget
+Upper bound of total production allocation.
+
+
+highPressureThreshold
+Threshold used to classify conditions as high pressure.
+
+
+These values shape how much economy can ever be redirected away from unit production.
+
+Construction budget controls
+These settings compare current engineering/construction activity against the desired construction budget profile.
+
+
+targetConstRatioDefault
+Default desired construction ratio.
+
+
+targetConstRatioHighPressure
+Reduced desired construction ratio during high pressure.
+
+
+pressureHighThreshold
+Threshold at which high-pressure construction targeting activates.
+
+
+constRatioOverageMultiplier
+Threshold multiplier used to mark the construction budget as blocked.
+
+
+This group determines whether construction activity is treated as healthy, limited, or blocked.
+
+Dominance and strategic shift controls
+These influence when surplus military dominance should be converted into economy or assist budget.
+
+
+landShiftFactor
+Multiplier for land-gap-based shift pressure.
+
+
+dominanceRiskThreshold
+Maximum local risk that still allows dominance-based reduction of domain investment.
+
+
+These help stop runaway overproduction in already-secure domains.
+
+Normalization controls
+These normalize phase, trend, and storage into weighted budget signals.
+
+phaseNormDivisor
+trendNormOffset
+trendNormFactor
+storageNormDivisor
+
+These values shape how strongly tech phase, income trend, and stored mass influence economy spend decisions.
+
+Budget weighting controls
+These determine how remaining non-production budget is split between economy upgrades and engineer assists.
+
+ecoBaseWeight
+ecoPhaseWeight
+ecoTrendWeight
+ecoExpansionWeight
+tacticalGreedMultiplier
+assistBaseWeight
+assistPressureWeight
+weightSafetyBuffer
+
+Higher economy weights push more leftover budget into economy upgrades.
+Higher assist weights push more into engineer support and acceleration.
+
+Redistribution controls
+These define how freed production budget is redirected.
+
+
+excessEcoFactor
+Fraction of excess budget redirected into economy upgrading.
+
+
+excessAssistFactor
+Fraction of excess budget redirected into engineer assist.
+
+
+These should normally sum to 1.0 if the intent is to fully redistribute the recovered budget.
+
+Final clamp and trend controls
+These affect the final tempering and scaling behaviour after the initial budget split.
+
+
+trendFactorMin
+
+
+trendFactorMax
+Range used when applying economic trend scaling.
+
+
+scaleFloor
+Minimum scale allowed during oversubscription correction.
+
+
+These are important safety controls and should be tuned carefully to avoid oscillation.
+
+Spend caps and floors
+These define hard or semi-hard bounds for economy and assist budgets.
+
+maxEcoSpendPhase3
+maxEcoSpendDefault
+ecoFloorFactor
+assistFloorFactor
+
+These convert tech phase into economy and assist floors, helping preserve late-game economic progression and support budget.
+
+Strategic bias matrix
+The biases map defines multiplicative domain preferences for high-level roles and map states.
+Available bias profiles are:
+
+Default
+Land
+Air
+Naval
+ChokePoint
+
+Each profile provides independent multipliers for:
+
+Land
+Air
+Naval
+
+These biases are applied during domain allocation and should be used for strategic identity, not raw safety correction.
+
+
+***
+
+
+Tuning guidance
+Good first tuning targets
+If beginning a tuning pass, the safest early candidates are:
+
+minProdBudget
+maxProdBudget
+landShiftFactor
+dominanceRiskThreshold
+ecoExpansionWeight
+assistPressureWeight
+targetConstRatioDefault
+targetConstRatioHighPressure
+
+These have strong behavioural impact and are easier to reason about from logs.
+
+Tune carefully
+The following settings have high leverage and can cause instability if changed too aggressively:
+
+threatFactorThreshold
+localClaimsMaxClamp
+phaseUpgradeSpendFactor
+excessEcoFactor
+excessAssistFactor
+ecoFloorFactor
+assistFloorFactor
+scaleFloor
+
+These values affect clamping, redistribution, and budget survivability under pressure.
+
+Important implementation note
+Before tuning begins, the config should be checked for duplicate keys.
+Duplicate keys in the default config map silently override earlier values and can make tuning results misleading.
 
 
 
