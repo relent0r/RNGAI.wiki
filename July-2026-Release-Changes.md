@@ -1,0 +1,13 @@
+- Fixes for engineers not completing builds in certain cases.
+- Add base function for moving to the army pool in relation to assist manager units.
+- Improve AA defense land platoon logic.
+- Add gravityMod for economy allocation.
+- Update adaptive build logic for aa land units.
+- Add detection of low resource maps and how it affects available resources (to try and stop the AI from refusing the upgrade factories and mass points)
+- Add condition for assist manager engineer assignment in relation to build power.
+- Add more logic to ACU threat calculations
+- Add logic for ACU to step away from threat when moving if its high.
+- Add condition for reclaiming of factories to be improved (this has introduced a bug with certain air factory builders).
+- Add logic ACU to understand experimentals approaching.
+- Try to fix radar build logic (still not right)
+- Add logic for understanding raid pressure and how it affecting builders.
