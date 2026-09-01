@@ -1,0 +1,37 @@
+Changes for the 2026 August releases.
+- Add condition for measuring engineer tech available in manager.
+- Add condition for measuring a combined global and local air threat for base defenses. 
+- Add center spoke for fallback to defensive spokes. 
+- Add pre-emptive aa defense builder. 
+- Fix transport recycle state issue. 
+- Add reclaim location check is in map bounds. 
+- Add zone metric for air based surface threat to bases.
+- Add workaround for DisableAI function causing RNG to not die properly when ACU is destroyed.
+- Update inner acu threat calculation to take into account all direct fire defenses.
+- Add ability for ACU to understand if a direct path to an enemy will clip a Point Defense firing radius.
+- Make gunships ignore target of HIGHALTAIR category if they only have WEAKANTIAIR cateogory.
+- Stop ground units from considering ANTIAIR category point defense as a risk.
+- Introduce AirRiskValidation for gunships in an attempt to make them better at making attack decisions.
+- Add exception logic for engineers to check if an enemy unit is on a mass point if the build check fails if its the best marker available.
+- Add logic for trying to make transport building more efficient, the AI is less likely to build T2 transport if it isn't required.
+- Add logic for air units to measure if attacking an experimental is more risk than reward depending on the distance to main base.
+- Fix issue with gunships using navigation class. Air units seem to have strange issues using the nav class in general.
+- Create dedicated grid presence class for RNG so that the occupied start positions influence the map before intel is known.
+- Replace unitsaroundpoint check in priority director to use a faster cell danger query.
+- Add ACU penalty when radar is unavailable on a position.
+- Add AA specific query for ACU support platoon help calls.
+- Make raid platoons more likely to avoid confrontation.
+- Make ACU support platoon less likely to suicide into point defenses.
+- Tune factory upgrade logic slightly.
+- Fix issues with experimental build positions.
+- Fix issues found with using nil as a parameter for certain build conditions rather than false.
+- Add logic for ACU to try and take air to surface threat into account more.
+- General ACU threat tuning.
+- Fix acu logic errors around target selection when a close unit is found but no actual target.
+- Fix issues with venting ACU support platoons.
+- Improve ACU support platoon logic
+- Create transport pressure checks for engineers requesting transports.
+- Add properties for base and zone connection caching.
+- Add property for measuring effective enemy distances.
+- Refactor variable kiting behavior globally.
+- Fix issue with TML's not firing because they were out of range but then not getting a new target.
