@@ -4,3 +4,11 @@ Changes for the 2026 September releases.
 - Increase T2 transport build threshold from 2 to 3 pending requests.
 - Remove duplicate air scout builders
 - Fix issue where torpedo bombers did not come out of the refuel state machine once refueled.
+- Add all 3 zone types to zone metrics thread. Naval does nothing yet.
+- Add missing state in resource engineer state machine which caused invalid callback transitions
+- Fix error with radar state transition from reclaim engineer state machine
+- Add warning when nil states are passed to state change functions
+- Add threat checking for close enemies for the torpedo state machines and reset targets if threat is too high. This still needs more work as the target query logic needs this type of logic really.
+- Change gunship antiair threat comparison when considering risk against aa targets.
+- Add naval threat to static artillery main base response builder
+- Add surface land targets to perimeter monitor so that t1 bomber response won't trigger when amphib units are sitting in the water (which allows the AI to build torp bombers if needed)
