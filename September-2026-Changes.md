@@ -12,4 +12,4 @@ Changes for the 2026 September releases.
 - Change gunship antiair threat comparison when considering risk against aa targets.
 - Add naval threat to static artillery main base response builder
 - Add surface land targets to perimeter monitor so that t1 bomber response won't trigger when amphib units are sitting in the water (which allows the AI to build torp bombers if needed)
-- Decrease form radius of TML platoons for low chance that expansion is within 100 units of the main base and gets its TML taken by the main base former. It is now 80 units.
+- Decrease form radius of TML platoons for low chance that expansion is within 100 units of the main base and gets its TML taken by the main base former. It is now 80 units.To completely remove the risk I should really get all TML state machines to check their distance of the nearest base and use whichever is closest.
