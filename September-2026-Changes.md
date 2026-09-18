@@ -13,3 +13,10 @@ Changes for the 2026 September releases.
 - Add naval threat to static artillery main base response builder
 - Add surface land targets to perimeter monitor so that t1 bomber response won't trigger when amphib units are sitting in the water (which allows the AI to build torp bombers if needed)
 - Decrease form radius of TML platoons for low chance that expansion is within 100 units of the main base and gets its TML taken by the main base former. It is now 80 units.To completely remove the risk I should really get all TML state machines to check their distance of the nearest base and use whichever is closest.
+- Refactor ZoneBasedFactoryToMassSupported to use local base ratio requirements and make it leverage frontline bases better.
+- Improve ACU enhancement cancellations. Small combat tuning. Add weapon risk function to understand things like t1 artillery during enhancements.
+- Add cohesion check for acu support platoons to avoid attacking enemy acu's when there is not enough concentrated threat.
+- Add expansion based land factory reclaiming, mainly for rear bases that are no longer needed.
+- Rework default novax target priorities
+- Fix bug with engineers that want to capture civilian units for combat, previously if they needed to navigate they would just break.
+- 
