@@ -19,4 +19,7 @@ Changes for the 2026 September releases.
 - Add expansion based land factory reclaiming, mainly for rear bases that are no longer needed.
 - Rework default novax target priorities
 - Fix bug with engineers that want to capture civilian units for combat, previously if they needed to navigate they would just break.
-- 
+- Fix bug with acu support platoon not getting the correct distances
+- Fix issue with air factory build intent that was stopping the AI from scaling up air factories when it needed to.
+- Removal of response air factory builder (the normal one can do the same thing now)
+- Fix issue with acu support platoon doing nothing if no target is available but they are supporting the acu.
