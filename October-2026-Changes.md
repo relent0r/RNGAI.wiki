@@ -1,0 +1,10 @@
+- Create custom assist manager for naval bases based on the main assist manager, assist power will be based on economic allocation to naval bases.
+- Modify naval targeting function to try and improve map control
+- Resolve issue with ACU aborting and restarting enhancement attempts, which was in turn created by the previous patch to improve the acu's abort mechanic.
+- Fix dead check in the OnKilled callback
+- Improve zone expansion logic to avoid creating expansions in adjacent zones with low mass value
+- Add functionality for engineers that are building mass extractors or reclaiming to perform expansions if they are on a different label and it would be a label with a valid expansion.
+- Fix bug with air fighter units targeting structures that have the air category
+- Try to improve gunships targeting, they still seem to suicide too often into bases.
+- Remove minimum count naval builders for frigates and destroyers.
+- Fix issue with torpedo bombers never coming out of the retreat wait if they are not close enough to the base location position.
