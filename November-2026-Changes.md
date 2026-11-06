@@ -1,0 +1,12 @@
+- Refactor how enemy wall detection works to improve performance
+- Allow EnemyUnitsLessAtRestrictedRNG to detect multiple unit types
+- Refactor how naval engineer assist works, it now uses the naval allocation budget
+- Implement new naval platoon manager that no longer uses radius based platoon formers, this allows naval bases to be much closer to land bases than before.
+- Refactor how shield positions are determined and allow units being build to be taken into account
+- Remove builder based shield upgraders and implement dedicated thread.
+- Make expansion factories build a unit before being considered for upgrades. Avoids expansions instantly upgrading before any thing is built. This is to try avoid enemies killing them after being built.
+- Get shields to be taken into account when fighters see an experimental under construction or at an enemy base.
+- Make engineer assist manager take into account if a unit can be path'd to
+- Experimental tuning for enemy t2 arty
+- fix some transport bugs
+- refactor factory upgrade logic to be able to alter upgrade order of HQ's based on production intent.
