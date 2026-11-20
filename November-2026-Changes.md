@@ -10,7 +10,7 @@
 - Experimental tuning for enemy t2 arty
 - fix some transport bugs
 - refactor factory upgrade logic to be able to alter upgrade order of HQ's based on production intent.
-- implement engineer shield assist for enemy novax and static t3 artillery
+- implement engineer shield assist for enemy novax and static t3 artillery (will add more categories in the future once its been tested for a while and tuned)
 - Refactor reclaim engineer number calculation for base managers.
 - Refactor assist logic to take a priority queue rather than just a focus category.
 - tune the air factory t2 upgrade as it was triggering too early after removing the land factory upgrade limit previously.
